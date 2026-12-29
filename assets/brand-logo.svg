@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64">
+  <circle cx="32" cy="32" r="28" fill="#173B63" stroke="#102A46" stroke-width="2.5"/>
+  <g transform="translate(8 8) scale(0.4)">
+    <path d="M27 77 L50 28 L66 60" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M27 77 H76 C89 77 93 64 82 57 C90 52 88 37 74 37 H55" fill="none" stroke="#8BC8F2" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M77 83 C67 93 48 92 43 79 C38 66 49 54 64 56" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <text x="74" y="34" font-family="Outfit, Segoe UI, Arial, sans-serif" font-size="28" font-weight="800" fill="#173B63" letter-spacing="2">ABC</text>
+  <text x="75" y="51" font-family="Outfit, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#2466A0" letter-spacing="4">COMPANY</text>
+</svg>

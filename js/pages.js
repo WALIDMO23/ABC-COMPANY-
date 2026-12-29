@@ -58,7 +58,7 @@ window.ABC_PAGES = (function () {
             '</div>' +
             '<button type="submit" class="login-submit">' + esc(t('signIn')) + '</button>' +
             '<div class="login-demo-hint">' +
-              (isEn ? 'Demo login: code <b>1042</b> / password <b>abc123</b>' : 'بيانات تجريبية: كود <b>1042</b> / كلمة المرور <b>abc123</b>') +
+              (isEn ? 'Demo only: code <b>1042</b> / password <b>abc123</b>. Not secure or shared.' : 'تجريبي فقط: الكود <b>1042</b> / كلمة المرور <b>abc123</b>. لا يوفر دخولاً آمناً أو بيانات مشتركة.') +
             '</div>' +
           '</form>' +
         '</section>' +
@@ -90,16 +90,16 @@ window.ABC_PAGES = (function () {
       var u = document.getElementById('login-user').value.trim();
       var p = passEl.value;
       if (!u) { app.toast(isEn ? 'Please enter username' : 'أدخل اسم الدخول أو كود الموظف', 'err'); return; }
-      var matchesDefault = (u === st.user.username || u === st.user.loginAlias || u.toLowerCase() === 'admin');
-      if (matchesDefault && p && p !== st.user.password && p !== 'abc123' && p !== 'admin') {
-        app.toast(isEn ? 'Incorrect password (try: abc123)' : 'كلمة المرور غير صحيحة (التجريبية: abc123)', 'err');
+      var matchesDemoUser = (u === st.user.username || u === st.user.loginAlias);
+      if (!matchesDemoUser || p !== st.user.password) {
+        app.toast(isEn ? 'Use the demo account shown above.' : 'استخدم بيانات الدخول التجريبية الموضحة أعلاه.', 'err');
         return;
       }
       st.loggedIn = true;
       st.rememberMe = document.getElementById('login-remember').checked;
       window.ABC_STORE.save();
       app.toast(isEn ? 'Welcome back!' : 'تم تسجيل الدخول بنجاح', 'ok');
-      app.navigate('requests');
+      app.navigate('overview');
     });
   }
 
@@ -320,6 +320,9 @@ window.ABC_PAGES = (function () {
   /* ======================== MY ACCOUNT ======================== */
   function renderAccount(el, app) {
     var st = window.ABC_STORE.get();
+    var en = st.lang === 'en';
+    var branchScope = st.user.branchScope || '—';
+    if (en && branchScope === 'الدقهلية (الفرع الرئيسي)') branchScope = 'Dakahlia (Main Branch)';
     var mode = window.ABC_THEME.getMode();
     var curTheme = window.ABC_THEME.getTheme(mode);
     var themes = window.ABC_THEME.list[mode];
@@ -329,15 +332,16 @@ window.ABC_PAGES = (function () {
       return '<button type="button" class="theme-row ' + (th.id === curTheme ? 'active' : '') + '" data-pick-theme="' + esc(th.id) + '">' +
         '<span class="theme-swatch">' + sw + '</span>' +
         '<span class="t-name">' + esc(th.name) + '</span>' +
-        (th.tag ? '<span class="t-tag">' + esc(th.tag) + '</span>' : '') +
+        (th.tag ? '<span class="t-tag">' + esc(en && th.tag === 'أساسي' ? 'Default' : th.tag) + '</span>' : '') +
         (th.id === curTheme ? I('check') : '') +
       '</button>';
     }).join('');
 
     var sigsHtml = st.signatures.map(function (sig) {
+      var label = en ? sig.label.replace(/^توقيع /, 'Signature ').replace('توقيع مخصص', 'Custom signature') : sig.label;
       return '<button type="button" class="sig-card ' + (sig.id === st.activeSignatureId ? 'active' : '') + '" data-pick-sig="' + esc(sig.id) + '">' +
-        '<img src="' + sig.dataUrl + '" alt="' + esc(sig.label) + '">' +
-        '<span>' + (sig.id === st.activeSignatureId ? 'المطبوع على الطلبات' : esc(sig.label)) + '</span>' +
+        '<img src="' + sig.dataUrl + '" alt="' + esc(label) + '">' +
+        '<span>' + (sig.id === st.activeSignatureId ? (en ? 'Printed on requests' : 'المطبوع على الطلبات') : esc(label)) + '</span>' +
       '</button>';
     }).join('');
 
@@ -345,71 +349,71 @@ window.ABC_PAGES = (function () {
       '<div class="page-h"><div><h2>' + esc(t('account')) + '</h2></div></div>' +
       '<div class="acc-grid">' +
         '<div class="card">' +
-          '<h3 class="card-h">' + I('users') + 'حسابي</h3>' +
+          '<h3 class="card-h">' + I('users') + (en ? 'Profile' : 'حسابي') + '</h3>' +
           '<div class="stack" style="gap:12px">' +
-            '<div><div class="muted" style="font-size:12px">الاسم</div><b>' + esc(st.user.name) + '</b></div>' +
-            '<div><div class="muted" style="font-size:12px">اسم المستخدم</div><b class="num">' + esc(st.user.username) + '</b></div>' +
-            '<div><div class="muted" style="font-size:12px">الدور</div><b>' + esc(st.user.role) + '</b></div>' +
-            '<div><div class="muted" style="font-size:12px">نطاق الفروع</div><b>' + esc(st.user.branchScope || '—') + '</b></div>' +
+            '<div><div class="muted" style="font-size:12px">' + (en ? 'Name' : 'الاسم') + '</div><b>' + esc(en ? (st.user.nameEn || st.user.name) : st.user.name) + '</b></div>' +
+            '<div><div class="muted" style="font-size:12px">' + (en ? 'Username' : 'اسم المستخدم') + '</div><b class="num">' + esc(st.user.username) + '</b></div>' +
+            '<div><div class="muted" style="font-size:12px">' + (en ? 'Role' : 'الدور') + '</div><b>' + esc(en ? (st.user.roleEn || st.user.role) : st.user.role) + '</b></div>' +
+            '<div><div class="muted" style="font-size:12px">' + (en ? 'Branch scope' : 'نطاق الفروع') + '</div><b>' + esc(en ? (st.user.branchScopeEn || branchScope) : branchScope) + '</b></div>' +
           '</div>' +
         '</div>' +
 
         '<form class="card" id="acc-pwd-form">' +
-          '<h3 class="card-h">' + I('key') + 'تغيير كلمة المرور</h3>' +
-          '<div class="field"><label>كلمة المرور الحالية</label><input type="password" id="pwd-cur" required></div>' +
-          '<div class="field"><label>الجديدة (+4 أحرف للتجربة)</label><input type="password" id="pwd-new" required></div>' +
-          '<div class="field"><label>تأكيد الجديدة</label><input type="password" id="pwd-conf" required></div>' +
-          '<button type="submit" class="btn primary block">حفظ</button>' +
+          '<h3 class="card-h">' + I('key') + (en ? 'Change Password (Demo)' : 'تغيير كلمة المرور (تجريبي)') + '</h3>' +
+          '<div class="field"><label>' + (en ? 'Current password' : 'كلمة المرور الحالية') + '</label><input type="password" id="pwd-cur" required></div>' +
+          '<div class="field"><label>' + (en ? 'New password (4+ characters)' : 'الجديدة (4 أحرف على الأقل)') + '</label><input type="password" id="pwd-new" required></div>' +
+          '<div class="field"><label>' + (en ? 'Confirm new password' : 'تأكيد الجديدة') + '</label><input type="password" id="pwd-conf" required></div>' +
+          '<button type="submit" class="btn primary block">' + (en ? 'Save' : 'حفظ') + '</button>' +
         '</form>' +
 
         '<div class="card">' +
-          '<h3 class="card-h">' + I('globe') + 'اللغة</h3>' +
+          '<h3 class="card-h">' + I('globe') + (en ? 'Language' : 'اللغة') + '</h3>' +
           '<div class="seg" style="margin-bottom:10px">' +
             '<button type="button" data-lang="ar" class="' + (st.lang === 'ar' ? 'active' : '') + '">العربية</button>' +
             '<button type="button" data-lang="en" class="' + (st.lang === 'en' ? 'active' : '') + '">English</button>' +
           '</div>' +
-          '<div class="muted" style="font-size:12px">اختيارك يُحفظ على حسابك ويتحوّل اتجاه البوابة فوراً بين RTL و LTR.</div>' +
+          '<div class="muted" style="font-size:12px">' + (en ? 'The choice is saved in this browser; the layout switches between LTR and RTL.' : 'يُحفظ اختيارك في هذا المتصفح ويتحوّل اتجاه البوابة بين RTL و LTR.') + '</div>' +
         '</div>' +
 
         '<div class="card">' +
-          '<h3 class="card-h">' + I('palette') + 'المظهر والألوان</h3>' +
+          '<h3 class="card-h">' + I('palette') + (en ? 'Appearance' : 'المظهر والألوان') + '</h3>' +
           '<div class="seg">' +
-            '<button type="button" data-mode="light" class="' + (mode === 'light' ? 'active' : '') + '">' + I('sun') + 'فاتح</button>' +
-            '<button type="button" data-mode="dark" class="' + (mode === 'dark' ? 'active' : '') + '">' + I('moon') + 'داكن</button>' +
+            '<button type="button" data-mode="light" class="' + (mode === 'light' ? 'active' : '') + '">' + I('sun') + (en ? 'Light' : 'فاتح') + '</button>' +
+            '<button type="button" data-mode="dark" class="' + (mode === 'dark' ? 'active' : '') + '">' + I('moon') + (en ? 'Dark' : 'داكن') + '</button>' +
           '</div>' +
           '<div class="theme-list">' + themesHtml + '</div>' +
-          '<div class="muted" style="font-size:11.5px;margin-top:8px">الوضع (فاتح/داكن) والثيم يُحفظان محلياً في المتصفح على هذا الجهاز.</div>' +
+          '<div class="muted" style="font-size:11.5px;margin-top:8px">' + (en ? 'Mode and theme preferences are stored in this browser.' : 'يُحفظ الوضع والثيم محلياً في هذا المتصفح.') + '</div>' +
         '</div>' +
 
         '<form class="card" id="acc-login-form">' +
-          '<h3 class="card-h">' + I('user') + 'اسم الدخول</h3>' +
-          '<p class="muted" style="font-size:12px;margin-top:0">تدخل باسم الدخول الخاص بك أو كود الموظف. الاسم الحالي: <b class="num">' + esc(st.user.loginAlias) + '</b></p>' +
-          '<div class="field"><label>اسم الدخول الجديد</label><input id="new-login" placeholder="مثال: ahmed.mahmoud" required></div>' +
-          '<div class="field"><label>كلمة المرور الحالية</label><input type="password" id="login-cur-pwd" required></div>' +
-          '<button type="submit" class="btn primary block">حفظ</button>' +
+          '<h3 class="card-h">' + I('user') + (en ? 'Demo Login Alias' : 'اسم الدخول التجريبي') + '</h3>' +
+          '<p class="muted" style="font-size:12px;margin-top:0">' + (en ? 'Current alias: ' : 'الاسم الحالي: ') + '<b class="num">' + esc(st.user.loginAlias) + '</b></p>' +
+          '<div class="field"><label>' + (en ? 'New alias' : 'اسم الدخول الجديد') + '</label><input id="new-login" placeholder="' + (en ? 'e.g. ahmed.mahmoud' : 'مثال: ahmed.mahmoud') + '" required></div>' +
+          '<div class="field"><label>' + (en ? 'Current password' : 'كلمة المرور الحالية') + '</label><input type="password" id="login-cur-pwd" required></div>' +
+          '<button type="submit" class="btn primary block">' + (en ? 'Save' : 'حفظ') + '</button>' +
         '</form>' +
 
         '<form class="card" id="acc-pin-form">' +
-          '<h3 class="card-h">' + I('lock') + 'الرقم السري لاسترجاع كلمة المرور</h3>' +
-          '<p class="muted" style="font-size:12px;margin-top:0">لو نسيت كلمة المرور، تقدر تغيّرها بنفسك باستخدام الرقم السري المكون من 4 أرقام.</p>' +
-          (!st.user.recoveryPin ? '<div class="warn-txt" style="margin-bottom:8px;color:var(--danger);font-size:12px;font-weight:700">لسه ما عملتش رقم سري — من غيره ما تقدرش تغيّر كلمة المرور بنفسك.</div>' : '<div style="margin-bottom:8px;color:var(--success);font-size:12px;font-weight:700">✓ تم تفعيل الرقم السري للاسترجاع</div>') +
-          '<div class="field"><label>الرقم السري (4 أرقام)</label><input id="pin-new" maxlength="4" pattern="\\d{4}" placeholder="1234" required></div>' +
-          '<div class="field"><label>تأكيد الرقم السري</label><input id="pin-conf" maxlength="4" pattern="\\d{4}" placeholder="1234" required></div>' +
-          '<div class="field"><label>كلمة المرور الحالية</label><input type="password" id="pin-pwd" required></div>' +
-          '<button type="submit" class="btn primary block">حفظ</button>' +
+          '<h3 class="card-h">' + I('lock') + (en ? 'Password Recovery PIN (Demo)' : 'رقم استعادة كلمة المرور (تجريبي)') + '</h3>' +
+          '<p class="muted" style="font-size:12px;margin-top:0">' + (en ? 'Use a four-digit PIN to reset the demo password.' : 'استخدم رقماً من 4 أرقام لاستعادة كلمة المرور التجريبية.') + '</p>' +
+          (!st.user.recoveryPin ? '<div class="warn-txt" style="margin-bottom:8px;color:var(--danger);font-size:12px;font-weight:700">' + (en ? 'No recovery PIN is set.' : 'لم يتم إعداد رقم استعادة بعد.') + '</div>' : '<div style="margin-bottom:8px;color:var(--success);font-size:12px;font-weight:700">✓ ' + (en ? 'Recovery PIN enabled' : 'تم تفعيل رقم الاستعادة') + '</div>') +
+          '<div class="field"><label>' + (en ? 'Four-digit PIN' : 'الرقم السري (4 أرقام)') + '</label><input id="pin-new" maxlength="4" pattern="\\d{4}" placeholder="1234" required></div>' +
+          '<div class="field"><label>' + (en ? 'Confirm PIN' : 'تأكيد الرقم السري') + '</label><input id="pin-conf" maxlength="4" pattern="\\d{4}" placeholder="1234" required></div>' +
+          '<div class="field"><label>' + (en ? 'Current password' : 'كلمة المرور الحالية') + '</label><input type="password" id="pin-pwd" required></div>' +
+          '<button type="submit" class="btn primary block">' + (en ? 'Save' : 'حفظ') + '</button>' +
         '</form>' +
 
         '<div class="card" style="grid-column:1 / -1">' +
-          '<div class="row between" style="margin-bottom:10px"><h3 class="card-h" style="margin:0">' + I('pen') + 'توقيعي</h3><small class="muted num">' + esc(window.ABC_STORE.formatNow()) + '</small></div>' +
+          '<div class="row between" style="margin-bottom:10px"><h3 class="card-h" style="margin:0">' + I('pen') + (en ? 'My Signature' : 'توقيعي') + '</h3><small class="muted num">' + esc(window.ABC_STORE.formatNow()) + '</small></div>' +
           '<div class="sig-list">' + sigsHtml + '</div>' +
           '<label class="row" style="font-size:13px;font-weight:600;margin-bottom:12px;cursor:pointer">' +
-            '<input type="checkbox" id="sig-print-chk" ' + (st.user.printSignature ? 'checked' : '') + '> طباعة توقيعي على الأوراق (نسخ الطلبات والملف الورقي)' +
+            '<input type="checkbox" id="sig-print-chk" ' + (st.user.printSignature ? 'checked' : '') + '> ' + (en ? 'Print my signature on requests' : 'طباعة توقيعي على الطلبات') +
           '</label>' +
-          '<div class="muted" style="font-size:12px;margin-bottom:6px">ارسم توقيعاً جديداً:</div>' +
+          '<div class="muted" style="font-size:12px;margin-bottom:6px">' + (en ? 'Draw a new signature:' : 'ارسم توقيعاً جديداً:') + '</div>' +
           '<canvas id="sig-canvas" class="sig-canvas"></canvas>' +
           '<div class="row" style="margin-top:8px">' +
-            '<button type="button" class="btn primary sm" id="sig-save">حفظ التوقيع الجديد</button>' +
-            '<button type="button" class="btn sm" id="sig-clear">مسح اللوحة</button>' +
+            '<button type="button" class="btn primary sm" id="sig-save">' + (en ? 'Save Signature' : 'حفظ التوقيع الجديد') + '</button>' +
+            '<button type="button" class="btn sm" id="sig-clear">' + (en ? 'Clear' : 'مسح اللوحة') + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -420,13 +424,13 @@ window.ABC_PAGES = (function () {
       var cur = document.getElementById('pwd-cur').value;
       var nw = document.getElementById('pwd-new').value;
       var cf = document.getElementById('pwd-conf').value;
-      if (cur !== st.user.password && cur !== 'abc123') { app.toast('كلمة المرور الحالية غير صحيحة', 'err'); return; }
-      if (nw.length < 4) { app.toast('كلمة المرور الجديدة قصيرة جداً', 'err'); return; }
-      if (nw !== cf) { app.toast('تأكيد كلمة المرور غير مطابق', 'err'); return; }
+      if (cur !== st.user.password && cur !== 'abc123') { app.toast(en ? 'Current password is incorrect.' : 'كلمة المرور الحالية غير صحيحة', 'err'); return; }
+      if (nw.length < 4) { app.toast(en ? 'New password is too short.' : 'كلمة المرور الجديدة قصيرة جداً', 'err'); return; }
+      if (nw !== cf) { app.toast(en ? 'Password confirmation does not match.' : 'تأكيد كلمة المرور غير مطابق', 'err'); return; }
       st.user.password = nw;
       window.ABC_STORE.save();
       e.target.reset();
-      app.toast('تم تحديث كلمة المرور بنجاح', 'ok');
+      app.toast(en ? 'Demo password updated.' : 'تم تحديث كلمة المرور بنجاح', 'ok');
     });
 
     // Login alias
@@ -434,11 +438,11 @@ window.ABC_PAGES = (function () {
       e.preventDefault();
       var alias = document.getElementById('new-login').value.trim();
       var pwd = document.getElementById('login-cur-pwd').value;
-      if (pwd !== st.user.password && pwd !== 'abc123') { app.toast('كلمة المرور الحالية غير صحيحة', 'err'); return; }
+      if (pwd !== st.user.password && pwd !== 'abc123') { app.toast(en ? 'Current password is incorrect.' : 'كلمة المرور الحالية غير صحيحة', 'err'); return; }
       if (!alias) return;
       st.user.loginAlias = alias;
       window.ABC_STORE.save();
-      app.toast('تم حفظ اسم الدخول: ' + alias, 'ok');
+      app.toast((en ? 'Login alias saved: ' : 'تم حفظ اسم الدخول: ') + alias, 'ok');
       renderAccount(el, app);
     });
 
@@ -448,12 +452,12 @@ window.ABC_PAGES = (function () {
       var p1 = document.getElementById('pin-new').value.trim();
       var p2 = document.getElementById('pin-conf').value.trim();
       var pwd = document.getElementById('pin-pwd').value;
-      if (!/^\d{4}$/.test(p1)) { app.toast('يجب أن يكون الرقم السري 4 أرقام', 'err'); return; }
-      if (p1 !== p2) { app.toast('تأكيد الرقم السري غير مطابق', 'err'); return; }
-      if (pwd !== st.user.password && pwd !== 'abc123') { app.toast('كلمة المرور الحالية غير صحيحة', 'err'); return; }
+      if (!/^\d{4}$/.test(p1)) { app.toast(en ? 'PIN must contain four digits.' : 'يجب أن يكون الرقم السري 4 أرقام', 'err'); return; }
+      if (p1 !== p2) { app.toast(en ? 'PIN confirmation does not match.' : 'تأكيد الرقم السري غير مطابق', 'err'); return; }
+      if (pwd !== st.user.password && pwd !== 'abc123') { app.toast(en ? 'Current password is incorrect.' : 'كلمة المرور الحالية غير صحيحة', 'err'); return; }
       st.user.recoveryPin = p1;
       window.ABC_STORE.save();
-      app.toast('تم حفظ الرقم السري لاسترجاع كلمة المرور', 'ok');
+      app.toast(en ? 'Recovery PIN saved.' : 'تم حفظ الرقم السري لاسترجاع كلمة المرور', 'ok');
       renderAccount(el, app);
     });
 
@@ -527,12 +531,12 @@ window.ABC_PAGES = (function () {
       ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, canvas.width, canvas.height); hasInk = false;
     });
     document.getElementById('sig-save').addEventListener('click', function () {
-      if (!hasInk) { app.toast('ارسم توقيعك على اللوحة أولاً', 'err'); return; }
+      if (!hasInk) { app.toast(en ? 'Draw your signature first.' : 'ارسم توقيعك على اللوحة أولاً', 'err'); return; }
       var id = 'sig-' + Date.now();
       st.signatures.push({ id: id, dataUrl: canvas.toDataURL('image/png'), label: 'توقيع مخصص' });
       st.activeSignatureId = id;
       window.ABC_STORE.save();
-      app.toast('تم حفظ التوقيع الجديد', 'ok');
+      app.toast(en ? 'Signature saved.' : 'تم حفظ التوقيع الجديد', 'ok');
       renderAccount(el, app);
     });
   }
@@ -777,51 +781,130 @@ window.ABC_PAGES = (function () {
     var review = st.requests.filter(function (r) { return r.status === 'review'; }).length;
     var unread = window.ABC_STORE.unreadNotifCount();
     var totalBranches = window.ABC_DATA.branchGroups.reduce(function (s, g) { return s + g.items.length; }, 0);
+    var en = st.lang === 'en';
+    var company = window.ABC_DATA.company;
+    var announcements = st.announcements.slice(0, 3);
 
     el.innerHTML =
       '<div class="hero-desk">' +
         '<div>' +
-          '<h2>مرحباً، ' + esc(st.user.name) + '</h2>' +
-          '<p>' + esc(st.user.jobTitle) + ' · ' + esc(st.user.branch) + ' · مستضافة محلياً على IIS Server</p>' +
+          '<h2>' + (en ? 'Welcome to ABC Company' : 'مرحباً بكم في ABC Company') + '</h2>' +
+          '<p>' + esc(company.about[en ? 'en' : 'ar']) + '</p>' +
         '</div>' +
         '<div class="row">' +
-          '<button class="btn primary" id="ov-new">' + I('plus') + 'تقديم طلب جديد</button>' +
-          '<button class="btn" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.28)" id="ov-reqs">عرض طلباتي</button>' +
+          '<button type="button" class="btn primary" id="ov-service">' + I('plus') + esc(t('requestService')) + '</button>' +
+          '<button type="button" class="btn" id="ov-company">' + I('building') + esc(t('companyInfo')) + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="desk-grid">' +
-        '<div class="shortcut-card" data-go="requests"><div class="shortcut-ic" style="--c:#8EC5FF">' + I('send') + '</div><div><b class="num" style="font-size:20px">' + st.requests.length + '</b><div class="muted">إجمالي طلباتي (' + review + ' قيد المراجعة)</div></div></div>' +
-        '<div class="shortcut-card" data-go="branches"><div class="shortcut-ic" style="--c:#4ADE80">' + I('pin') + '</div><div><b class="num" style="font-size:20px">' + totalBranches + '</b><div class="muted">فروع الشبكة المعتمدة</div></div></div>' +
-        '<div class="shortcut-card" data-go="notifications"><div class="shortcut-ic" style="--c:#FFB020">' + I('bell') + '</div><div><b class="num" style="font-size:20px">' + unread + '</b><div class="muted">إشعارات غير مقروءة</div></div></div>' +
-        '<div class="shortcut-card" data-go="evaluations"><div class="shortcut-ic" style="--c:#C4A7FF">' + I('star') + '</div><div><b class="num" style="font-size:20px">94%</b><div class="muted">آخر تقييم شهري (ممتاز)</div></div></div>' +
+        '<button type="button" class="shortcut-card" data-go="requests"><span class="shortcut-ic" style="--c:#8EC5FF">' + I('send') + '</span><span><b class="num" style="font-size:20px">' + st.requests.length + '</b><span class="muted">' + (en ? 'Employee requests (' + review + ' pending)' : 'طلبات الموظفين (' + review + ' قيد المراجعة)') + '</span></span></button>' +
+        '<button type="button" class="shortcut-card" data-go="branches"><span class="shortcut-ic" style="--c:#4ADE80">' + I('pin') + '</span><span><b class="num" style="font-size:20px">' + totalBranches + '</b><span class="muted">' + (en ? 'Sample directory entries' : 'مدخلات دليل الفروع التجريبي') + '</span></span></button>' +
+        '<button type="button" class="shortcut-card" data-go="notifications"><span class="shortcut-ic" style="--c:#FFB020">' + I('bell') + '</span><span><b class="num" style="font-size:20px">' + unread + '</b><span class="muted">' + (en ? 'Unread notifications' : 'إشعارات غير مقروءة') + '</span></span></button>' +
+        '<button type="button" class="shortcut-card" data-go="complaints"><span class="shortcut-ic" style="--c:#C4A7FF">' + I('inbox') + '</span><span><b class="num" style="font-size:20px">' + st.complaints.length + '</b><span class="muted">' + (en ? 'Local demo service requests' : 'طلبات خدمة تجريبية محلية') + '</span></span></button>' +
       '</div>' +
       '<div class="acc-grid">' +
         '<div class="card">' +
-          '<h3 class="card-h">' + I('clock') + 'آخر الطلبات</h3>' +
+          '<h3 class="card-h">' + I('bell') + esc(t('announcementsTitle')) + '</h3>' +
           '<div class="stack">' +
-            st.requests.slice(0, 4).map(function (r) {
-              return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line-2);cursor:pointer" data-open-req="' + esc(r.id) + '">' +
-                '<div><b class="num">' + esc(r.id) + '</b> · ' + esc(r.typeLabel + ' ' + r.subType) + '<div class="muted num" style="font-size:12px">' + esc(r.date) + '</div></div>' +
-                '<span class="pill ' + pillClass(r) + '">' + esc(r.tableStatus || r.statusLabel) + '</span>' +
-              '</div>';
-            }).join('') +
+            (announcements.length ? announcements.map(function (item) {
+              return '<article style="padding:8px 0;border-bottom:1px solid var(--line-2)">' +
+                '<b>' + esc(en ? item.titleEn : item.titleAr) + '</b>' +
+                '<p class="muted" style="margin:4px 0">' + esc(en ? item.bodyEn : item.bodyAr) + '</p>' +
+                '<small class="num muted">' + esc(item.date) + '</small>' +
+              '</article>';
+            }).join('') : '<p class="muted">' + (en ? 'No announcements yet.' : 'لا توجد إعلانات حالياً.') + '</p>') +
+            '<button type="button" class="btn sm" id="ov-announcements">' + esc(t('announcements')) + '</button>' +
           '</div>' +
         '</div>' +
         '<div class="card">' +
-          '<h3 class="card-h">' + I('shield') + 'معلومات خادم IIS (مشروع MCSA)</h3>' +
-          '<table class="kv-table">' +
-            '<tr><th>نوع الموقع</th><td>Static SPA (HTML5 / CSS3 / Vanilla JS)</td></tr>' +
-            '<tr><th>ملف التهيئة</th><td class="num">web.config (IIS 10 Ready)</td></tr>' +
-            '<tr><th>نظام التوجيه</th><td>Hash Routing (يعمل بدون URL Rewrite)</td></tr>' +
-            '<tr><th>العمل دون إنترنت</th><td>100% Offline Ready</td></tr>' +
-          '</table>' +
+          '<h3 class="card-h">' + I('users') + esc(t('departmentsTitle')) + '</h3>' +
+          '<div class="stack">' +
+            company.departments.slice(0, 3).map(function (department) {
+              return '<div><b>' + esc(department[en ? 'en' : 'ar']) + '</b><div class="muted">' + esc(department[en ? 'responsibilityEn' : 'responsibilityAr']) + '</div></div>';
+            }).join('') +
+          '</div>' +
+          '<button type="button" class="btn sm" id="ov-departments" style="margin-top:12px">' + esc(t('companyInfo')) + '</button>' +
         '</div>' +
       '</div>';
 
-    document.getElementById('ov-new').addEventListener('click', function () { app.openNewRequestModal('leave'); });
-    document.getElementById('ov-reqs').addEventListener('click', function () { app.navigate('requests'); });
+    document.getElementById('ov-service').addEventListener('click', function () { app.navigate('cs-new'); });
+    document.getElementById('ov-company').addEventListener('click', function () { app.navigate('company'); });
+    document.getElementById('ov-announcements').addEventListener('click', function () { app.navigate('announcements'); });
+    document.getElementById('ov-departments').addEventListener('click', function () { app.navigate('company'); });
     el.querySelectorAll('[data-go]').forEach(function (c) { c.addEventListener('click', function () { app.navigate(c.getAttribute('data-go')); }); });
-    el.querySelectorAll('[data-open-req]').forEach(function (r) { r.addEventListener('click', function () { app.navigate('request:' + r.getAttribute('data-open-req')); }); });
+  }
+
+  function renderCompany(el, app) {
+    var st = window.ABC_STORE.get();
+    var en = st.lang === 'en';
+    var company = window.ABC_DATA.company;
+    el.innerHTML =
+      '<div class="page-h"><div><h2>' + esc(t('companyInfo')) + '</h2><div class="sub">' + esc(t('companyIntro')) + '</div></div></div>' +
+      '<div class="acc-grid">' +
+        '<section class="card"><h3 class="card-h">' + I('building') + esc(t('aboutTitle')) + '</h3><p>' + esc(company.about[en ? 'en' : 'ar']) + '</p></section>' +
+        '<section class="card"><h3 class="card-h">' + I('phone') + esc(t('contactTitle')) + '</h3><p>' + esc(company.contact[en ? 'en' : 'ar']) + '</p><button type="button" class="btn primary sm" id="company-contact">' + esc(t('requestService')) + '</button></section>' +
+        '<section class="card"><h3 class="card-h">' + I('users') + esc(t('departmentsTitle')) + '</h3><div class="stack">' +
+          company.departments.map(function (department) {
+            return '<article><b>' + esc(department[en ? 'en' : 'ar']) + '</b><p class="muted" style="margin:4px 0 0">' + esc(department[en ? 'responsibilityEn' : 'responsibilityAr']) + '</p></article>';
+          }).join('') +
+        '</div></section>' +
+        '<section class="card"><h3 class="card-h">' + I('pin') + esc(t('locationsTitle')) + '</h3><div class="stack">' +
+          company.locations.map(function (location) {
+            return '<div class="row">' + I('pin') + '<span>' + esc(location[en ? 'en' : 'ar']) + '</span></div>';
+          }).join('') +
+          '<button type="button" class="btn sm" id="company-branches">' + esc(t('viewBranches')) + '</button>' +
+        '</div></section>' +
+      '</div>';
+    document.getElementById('company-contact').addEventListener('click', function () { app.navigate('cs-new'); });
+    document.getElementById('company-branches').addEventListener('click', function () { app.navigate('branches'); });
+  }
+
+  function renderAnnouncements(el, app) {
+    var st = window.ABC_STORE.get();
+    var en = st.lang === 'en';
+    var announcements = st.announcements || [];
+    var itemsHtml = announcements.length ? announcements.map(function (item) {
+      return '<article class="card">' +
+        '<div class="row between"><h3 style="margin:0">' + esc(en ? item.titleEn : item.titleAr) + '</h3>' +
+          '<button type="button" class="btn sm danger" data-remove-announcement="' + esc(item.id) + '">' + esc(t('removeAnnouncement')) + '</button></div>' +
+        '<p>' + esc(en ? item.bodyEn : item.bodyAr) + '</p><small class="muted num">' + esc(item.date) + '</small>' +
+      '</article>';
+    }).join('') : '<div class="card muted">' + (en ? 'No announcements yet.' : 'لا توجد إعلانات حالياً.') + '</div>';
+
+    el.innerHTML =
+      '<div class="page-h"><div><h2>' + esc(t('announcementsTitle')) + '</h2><div class="sub">' + esc(t('announcementsNote')) + '</div></div></div>' +
+      '<form class="card stack" id="announcement-form">' +
+        '<div class="field"><label for="announcement-title-ar">' + esc(t('announcementTitleAr')) + '</label><input id="announcement-title-ar" required maxlength="120"></div>' +
+        '<div class="field"><label for="announcement-title-en">' + esc(t('announcementTitleEn')) + '</label><input id="announcement-title-en" required maxlength="120"></div>' +
+        '<div class="field"><label for="announcement-body-ar">' + esc(t('announcementBodyAr')) + '</label><textarea id="announcement-body-ar" required maxlength="800"></textarea></div>' +
+        '<div class="field"><label for="announcement-body-en">' + esc(t('announcementBodyEn')) + '</label><textarea id="announcement-body-en" required maxlength="800"></textarea></div>' +
+        '<button type="submit" class="btn primary">' + I('plus') + esc(t('addAnnouncement')) + '</button>' +
+      '</form>' +
+      '<div class="stack" style="margin-top:16px">' + itemsHtml + '</div>';
+
+    document.getElementById('announcement-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      st.announcements.unshift({
+        id: 'ANN-' + Date.now(),
+        titleAr: document.getElementById('announcement-title-ar').value.trim(),
+        titleEn: document.getElementById('announcement-title-en').value.trim(),
+        bodyAr: document.getElementById('announcement-body-ar').value.trim(),
+        bodyEn: document.getElementById('announcement-body-en').value.trim(),
+        date: window.ABC_STORE.todayIso()
+      });
+      window.ABC_STORE.save();
+      app.toast(en ? 'Demo announcement saved in this browser.' : 'تم حفظ الإعلان التجريبي في هذا المتصفح.', 'ok');
+      renderAnnouncements(el, app);
+    });
+    el.querySelectorAll('[data-remove-announcement]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var prompt = en ? 'Remove this local demo announcement?' : 'هل تريد حذف هذا الإعلان التجريبي المحلي؟';
+        if (!window.confirm(prompt)) return;
+        st.announcements = st.announcements.filter(function (item) { return item.id !== button.getAttribute('data-remove-announcement'); });
+        window.ABC_STORE.save();
+        renderAnnouncements(el, app);
+      });
+    });
   }
 
   /* ======================== SUGGESTIONS ======================== */
@@ -869,35 +952,36 @@ window.ABC_PAGES = (function () {
   function renderCsNew(el, app) {
     var st = window.ABC_STORE.get();
     var brOpts = window.ABC_DATA.branchGroups.reduce(function (arr, g) {
-      g.items.forEach(function (b) { arr.push('<option>' + esc(b.name) + '</option>'); });
+      g.items.forEach(function (b) { arr.push('<option>' + esc(st.lang === 'en' ? b.en : b.name) + '</option>'); });
       return arr;
     }, []).join('');
 
     el.innerHTML =
-      '<div class="page-h"><div><h2>' + esc(t('csNew')) + '</h2></div></div>' +
+      '<div class="page-h"><div><h2>' + esc(t('csNew')) + '</h2><div class="sub">' + esc(t('demoNotice')) + '</div></div></div>' +
       '<form class="card" id="cs-form" style="max-width:680px">' +
-        '<h3 class="card-h">' + I('inbox') + 'بيانات طلب العميل</h3>' +
+        '<h3 class="card-h">' + I('inbox') + (st.lang === 'en' ? 'Inquiry details' : 'بيانات الاستفسار أو الطلب') + '</h3>' +
         '<div class="acc-grid" style="gap:0 12px">' +
-          '<div class="field"><label>اسم العميل</label><input id="cs-name" required placeholder="أدخل اسم العميل"></div>' +
-          '<div class="field"><label>رقم الهاتف</label><input id="cs-phone" placeholder="0100-000-0000"></div>' +
+          '<div class="field"><label>' + (st.lang === 'en' ? 'Customer name' : 'اسم العميل') + '</label><input id="cs-name" required></div>' +
+          '<div class="field"><label>' + (st.lang === 'en' ? 'Phone (optional)' : 'رقم الهاتف (اختياري)') + '</label><input id="cs-phone" type="tel" autocomplete="tel"></div>' +
         '</div>' +
-        '<div class="field"><label>الفرع المعني</label><select id="cs-branch">' + brOpts + '</select></div>' +
-        '<div class="field"><label>موضوع الطلب / الشكوى</label><textarea id="cs-topic" required placeholder="تفاصيل طلب العميل…"></textarea></div>' +
-        '<button type="submit" class="btn primary">' + I('send') + 'تسجيل وإرسال لخدمة العملاء</button>' +
+        '<div class="field"><label>' + (st.lang === 'en' ? 'Related branch' : 'الفرع المعني') + '</label><select id="cs-branch">' + brOpts + '</select></div>' +
+        '<div class="field"><label>' + (st.lang === 'en' ? 'Inquiry or request' : 'موضوع الاستفسار أو الطلب') + '</label><textarea id="cs-topic" required maxlength="1200"></textarea></div>' +
+        '<button type="submit" class="btn primary">' + I('send') + (st.lang === 'en' ? 'Save demo request' : 'حفظ الطلب التجريبي') + '</button>' +
       '</form>';
 
     document.getElementById('cs-form').addEventListener('submit', function (e) {
       e.preventDefault();
       st.complaints.unshift({
-        id: 'CS-' + (402 + st.complaints.length),
+        id: 'CS-' + Date.now().toString(36).toUpperCase(),
         customer: document.getElementById('cs-name').value.trim(),
+        phone: document.getElementById('cs-phone').value.trim(),
         branch: document.getElementById('cs-branch').value,
         topic: document.getElementById('cs-topic').value.trim(),
-        status: 'قيد المتابعة',
+        status: st.lang === 'en' ? 'Received (demo)' : 'تم الاستلام (تجريبي)',
         date: window.ABC_STORE.formatNow().split(' ')[0]
       });
       window.ABC_STORE.save();
-      app.toast('تم تسجيل طلب العميل بنجاح', 'ok');
+      app.toast((st.lang === 'en' ? 'Saved locally with reference ' : 'تم الحفظ محلياً برقم مرجعي ') + st.complaints[0].id, 'ok');
       app.navigate('complaints');
     });
   }
@@ -905,15 +989,17 @@ window.ABC_PAGES = (function () {
   function renderComplaints(el, app) {
     var st = window.ABC_STORE.get();
     el.innerHTML =
-      '<div class="page-h"><div><h2>' + esc(t('complaints')) + '</h2></div>' +
-        '<button class="btn primary" id="cmp-new">' + I('plus') + 'تسجيل طلب / شكوى</button>' +
+      '<div class="page-h"><div><h2>' + esc(t('complaints')) + '</h2><div class="sub">' + esc(t('demoNotice')) + '</div></div>' +
+        '<button type="button" class="btn primary" id="cmp-new">' + I('plus') + esc(t('csNew')) + '</button>' +
       '</div>' +
       '<div class="card"><div class="tbl-wrap"><table class="tbl">' +
-        '<thead><tr><th>الرقم</th><th>العميل</th><th>الفرع</th><th>الموضوع</th><th>الحالة</th><th>التاريخ</th></tr></thead>' +
+        '<thead><tr><th>' + (st.lang === 'en' ? 'Reference' : 'الرقم المرجعي') + '</th><th>' + (st.lang === 'en' ? 'Customer' : 'العميل') + '</th><th>' + (st.lang === 'en' ? 'Branch' : 'الفرع') + '</th><th>' + (st.lang === 'en' ? 'Request' : 'الطلب') + '</th><th>' + (st.lang === 'en' ? 'Status' : 'الحالة') + '</th><th>' + (st.lang === 'en' ? 'Date' : 'التاريخ') + '</th></tr></thead>' +
         '<tbody>' +
           st.complaints.map(function (c) {
+            var status = c.status === 'تم الحل' ? (st.lang === 'en' ? 'Resolved' : c.status) :
+              (c.status === 'قيد المتابعة' ? (st.lang === 'en' ? 'In progress' : c.status) : c.status);
             return '<tr><td class="num"><b>' + esc(c.id) + '</b></td><td>' + esc(c.customer) + '</td><td>' + esc(c.branch) + '</td><td>' + esc(c.topic) + '</td>' +
-              '<td><span class="pill ' + (c.status === 'تم الحل' ? 'ok' : 'warn') + '">' + esc(c.status) + '</span></td>' +
+              '<td><span class="pill ' + (c.status === 'تم الحل' ? 'ok' : 'warn') + '">' + esc(status) + '</span></td>' +
               '<td class="num">' + esc(c.date) + '</td></tr>';
           }).join('') +
         '</tbody>' +
@@ -969,6 +1055,8 @@ window.ABC_PAGES = (function () {
     renderNotifications: renderNotifications,
     renderBranches: renderBranches,
     renderOverview: renderOverview,
+    renderCompany: renderCompany,
+    renderAnnouncements: renderAnnouncements,
     renderSuggestions: renderSuggestions,
     renderCsNew: renderCsNew,
     renderComplaints: renderComplaints,

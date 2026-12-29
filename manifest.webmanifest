@@ -1,16 +1,16 @@
 {
   "name": "ABC Company Portal",
   "short_name": "ABC Company",
-  "description": "Excellence in Every Step. — ABC Company Internal Portal",
+  "description": "ABC Company employee services and company information",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#454545",
-  "theme_color": "#722F37",
+  "background_color": "#F4F7FB",
+  "theme_color": "#173B63",
   "dir": "rtl",
   "lang": "ar",
   "icons": [
     {
-      "src": "./favicon.svg",
+      "src": "./assets/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }
