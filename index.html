@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#722F37">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ABC Company">
+  <meta name="color-scheme" content="light dark">
+  <title>طلباتي · ABC Company</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- Optional web fonts (non-blocking). Falls back seamlessly to local system fonts when offline on an isolated IIS/MCSA lab network. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script>
+    (function () {
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.media = 'print';
+      l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap';
+      l.addEventListener('load', function () { l.media = 'all'; });
+      document.head.appendChild(l);
+    })();
+  </script>
+  <script>
+    // Apply saved theme, mode, and language before first paint to prevent flash
+    (function () {
+      try {
+        var mode = localStorage.getItem('abc.mode') || 'dark';
+        var lightTheme = localStorage.getItem('abc.theme.light') || 'light';
+        var darkTheme = localStorage.getItem('abc.theme.dark') || 'dark';
+        var lang = localStorage.getItem('abc.lang') || 'ar';
+        var theme = mode === 'dark' ? darkTheme : lightTheme;
+        var root = document.documentElement;
+        root.setAttribute('data-mode', mode);
+        root.setAttribute('data-theme', theme);
+        root.setAttribute('lang', lang);
+        root.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="root">
+    <div class="boot" aria-live="polite">
+      <img src="assets/abc-mark.svg" alt="ABC Company" width="68" height="68">
+      <div class="boot-word"><span>ABC</span> <b>COMPANY</b></div>
+      <div class="boot-bar"><i></i></div>
+    </div>
+  </div>
+  <div id="modal-root"></div>
+  <div id="popover-root"></div>
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/pages.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
