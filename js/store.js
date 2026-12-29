@@ -1,6 +1,6 @@
 /* ABC Company Portal - LocalStorage State Store */
 window.ABC_STORE = (function () {
-  var KEY = 'abc.portal.state.v1';
+  var KEY = 'abc.portal.state.v2';
 
   function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
@@ -29,6 +29,7 @@ window.ABC_STORE = (function () {
       announcements: clone(d.announcements),
       customLists: [],
       openTabs: [
+        { id: 'department', title: 'لوحة القسم', icon: 'building', pinned: false },
         { id: 'overview', title: 'الرئيسية', icon: 'home', pinned: false },
         { id: 'requests', title: 'طلباتي', icon: 'send', pinned: false },
         { id: 'branches', title: 'الفروع والمواقع', icon: 'pin', pinned: false }
@@ -40,7 +41,7 @@ window.ABC_STORE = (function () {
         { id: 'sig-2', dataUrl: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="180" height="72" viewBox="0 0 180 72"><rect width="180" height="72" fill="#fff"/><path d="M26 42 Q58 14 78 40 T146 30" fill="none" stroke="#1E3A8A" stroke-width="2.8" stroke-linecap="round"/></svg>'), label: 'توقيع 2' }
       ],
       activeSignatureId: 'sig-1',
-      seq: 12082
+      seq: 2001
     };
   }
 
@@ -107,16 +108,18 @@ window.ABC_STORE = (function () {
       return state;
     },
     addRequest: function (payload) {
-      var id = 'HR-' + (state.seq++);
+      var id = 'DEMO-' + (state.seq++);
       var req = {
         id: id,
         type: payload.type || 'leave',
         typeLabel: payload.typeLabel || 'إجازة',
+        typeLabelEn: payload.typeLabelEn || payload.typeLabel || 'Demo request',
         subType: payload.subType || 'اعتيادية',
         days: Number(payload.days) || 1,
         date: payload.date || todayIso(),
         status: 'review',
         statusLabel: 'قيد المراجعة',
+        statusLabelEn: 'In review',
         submittedAt: formatNow(),
         reply: '',
         note: payload.note || '',

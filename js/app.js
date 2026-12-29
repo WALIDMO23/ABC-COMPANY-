@@ -15,7 +15,7 @@
   var historyIdx = 0;
   var sbCollapsed = false;
   var sbMobileOpen = false;
-  var openGroups = { home: true, employee: true, customer: true, company: true, management: true };
+  var openGroups = { home: true, department: true, employee: true, customer: true, company: true, management: true };
   var activePop = null;
 
   function pageMeta(route) {
@@ -26,6 +26,7 @@
     }
     var map = {
       overview: { title: P.t('overview'), icon: 'home' },
+      department: { title: P.t('departmentDashboard'), icon: 'building' },
       company: { title: P.t('companyInfo'), icon: 'building' },
       branches: { title: P.t('branches'), icon: 'pin' },
       announcements: { title: P.t('announcements'), icon: 'bell' },
@@ -55,26 +56,29 @@
   function openNewRequestModal(defaultType) {
     closePop();
     var types = window.ABC_DATA.requestTypes;
+    var en = S.get().lang === 'en';
     var opts = types.map(function (tp) {
-      return '<option value="' + esc(tp.id) + '" ' + (tp.id === defaultType ? 'selected' : '') + '>' + esc(tp.label) + '</option>';
+      return '<option value="' + esc(tp.id) + '" ' + (tp.id === defaultType ? 'selected' : '') + '>' + esc(en ? tp.labelEn : tp.label) + '</option>';
     }).join('');
 
     modalRoot.innerHTML =
       '<div class="modal-backdrop" id="m-bg">' +
         '<form class="modal" id="new-req-form">' +
-          '<div class="modal-h"><h3>إضافة طلب جديد</h3><button type="button" class="btn icon ghost" id="m-close">' + I('x') + '</button></div>' +
+          '<div class="modal-h"><h3>' + (en ? 'New Demo Request' : 'طلب تجريبي جديد') + '</h3><button type="button" class="btn icon ghost" id="m-close">' + I('x') + '</button></div>' +
           '<div class="modal-b">' +
-            '<div class="field"><label>نوع الطلب</label><select id="nr-type">' + opts + '</select></div>' +
-            '<div class="field" id="nr-sub-wrap"><label>التصنيف الفرعي</label><select id="nr-sub"><option>اعتيادية</option><option>رسمية</option><option>عارضة</option><option>مرضية</option></select></div>' +
+            '<div class="field"><label>' + (en ? 'Request type' : 'نوع الطلب') + '</label><select id="nr-type">' + opts + '</select></div>' +
+            '<div class="field" id="nr-sub-wrap"><label>' + (en ? 'Demo category' : 'تصنيف تجريبي') + '</label><select id="nr-sub">' +
+              (en ? '<option>Standard</option><option>Scheduled</option><option>Personal</option><option>Other</option>' : '<option>اعتيادية</option><option>مجدولة</option><option>شخصية</option><option>أخرى</option>') +
+            '</select></div>' +
             '<div class="acc-grid" style="gap:0 12px">' +
-              '<div class="field"><label>التاريخ</label><input type="date" id="nr-date" value="' + esc(S.todayIso()) + '" required></div>' +
-              '<div class="field"><label>عدد الأيام</label><input type="number" id="nr-days" min="1" max="30" value="1" required></div>' +
+              '<div class="field"><label>' + (en ? 'Demo date' : 'التاريخ التجريبي') + '</label><input type="date" id="nr-date" value="' + esc(S.todayIso()) + '" required></div>' +
+              '<div class="field"><label>' + (en ? 'Days (demo)' : 'عدد الأيام (تجريبي)') + '</label><input type="number" id="nr-days" min="1" max="30" value="1" required></div>' +
             '</div>' +
-            '<div class="field"><label>ملاحظة</label><textarea id="nr-note" placeholder="مثال: تم إبلاغ مدير الفرع"></textarea></div>' +
+            '<div class="field"><label>' + (en ? 'Note' : 'ملاحظة') + '</label><textarea id="nr-note" placeholder="' + (en ? 'Training example only' : 'مثال تدريبي فقط') + '"></textarea></div>' +
           '</div>' +
           '<div class="modal-f">' +
-            '<button type="button" class="btn" id="m-cancel">إلغاء</button>' +
-            '<button type="submit" class="btn primary">' + I('send') + 'إرسال الطلب</button>' +
+            '<button type="button" class="btn" id="m-cancel">' + (en ? 'Cancel' : 'إلغاء') + '</button>' +
+            '<button type="submit" class="btn primary">' + I('send') + (en ? 'Save Demo Request' : 'حفظ الطلب التجريبي') + '</button>' +
           '</div>' +
         '</form>' +
       '</div>';
@@ -94,48 +98,16 @@
       var tp = types.find(function (x) { return x.id === typeSel.value; }) || types[0];
       var req = S.addRequest({
         type: tp.id,
-        typeLabel: tp.label,
+        typeLabel: en ? tp.labelEn : tp.label,
+        typeLabelEn: tp.labelEn,
         subType: tp.id === 'leave' ? document.getElementById('nr-sub').value : 'عادي',
         date: document.getElementById('nr-date').value,
         days: document.getElementById('nr-days').value,
         note: document.getElementById('nr-note').value.trim()
       });
       closeModal();
-      toast('تم تقديم الطلب ' + req.id + ' بنجاح', 'ok');
+      toast((en ? 'Demo request saved: ' : 'تم حفظ الطلب التجريبي: ') + req.id, 'ok');
       navigate('request:' + req.id);
-    });
-  }
-
-  function openForgotModal() {
-    var st = S.get();
-    modalRoot.innerHTML =
-      '<div class="modal-backdrop" id="m-bg">' +
-        '<form class="modal" id="forgot-form">' +
-          '<div class="modal-h"><h3>استرجاع كلمة المرور</h3><button type="button" class="btn icon ghost" id="m-close">' + I('x') + '</button></div>' +
-          '<div class="modal-b">' +
-            (st.user.recoveryPin
-              ? '<div class="field"><label>أدخل الرقم السري (4 أرقام)</label><input id="fg-pin" maxlength="4" required></div>' +
-                '<div class="field"><label>كلمة المرور الجديدة</label><input type="password" id="fg-pwd" required></div>'
-              : '<p class="muted">لم تقم بتفعيل الرقم السري للاسترجاع بعد. في النسخة التجريبية يمكنك الدخول بكلمة المرور: <b class="num">abc123</b> أو تواصل مع قسم IT (MCSA Admin).</p>') +
-          '</div>' +
-          '<div class="modal-f"><button type="button" class="btn" id="m-cancel">إغلاق</button>' +
-            (st.user.recoveryPin ? '<button type="submit" class="btn primary">تغيير كلمة المرور</button>' : '') +
-          '</div>' +
-        '</form>' +
-      '</div>';
-    document.getElementById('m-close').addEventListener('click', closeModal);
-    document.getElementById('m-cancel').addEventListener('click', closeModal);
-    document.getElementById('m-bg').addEventListener('click', function (e) { if (e.target.id === 'm-bg') closeModal(); });
-    var ff = document.getElementById('forgot-form');
-    ff.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var pinEl = document.getElementById('fg-pin');
-      if (!pinEl) return;
-      if (pinEl.value !== st.user.recoveryPin) { toast('الرقم السري غير صحيح', 'err'); return; }
-      st.user.password = document.getElementById('fg-pwd').value || 'abc123';
-      S.save();
-      closeModal();
-      toast('تم تغيير كلمة المرور بنجاح', 'ok');
     });
   }
 
@@ -208,10 +180,11 @@
         '<h4>' + esc(P.t('messages')) + '<button type="button" class="btn icon ghost" id="pop-x" style="width:26px;height:26px;min-height:26px">' + I('x') + '</button></h4>' +
         '<div class="stack">' +
           st.messages.map(function (m) {
+            var en = st.lang === 'en';
             return '<div style="padding:10px;border-radius:9px;border:1px solid var(--line);background:' + (m.read ? 'var(--bg)' : 'color-mix(in srgb,var(--baby) 10%,var(--surface))') + ';cursor:pointer" data-read-msg="' + esc(m.id) + '">' +
-              '<div class="row between"><b style="font-size:13px">' + esc(m.from) + '</b><small class="muted">' + esc(m.time) + '</small></div>' +
-              '<div style="font-size:12.5px;font-weight:700;margin:2px 0">' + esc(m.subject) + '</div>' +
-              '<div class="muted" style="font-size:12px">' + esc(m.body) + '</div>' +
+              '<div class="row between"><b style="font-size:13px">' + esc(en ? (m.fromEn || m.from) : m.from) + '</b><small class="muted">' + esc(m.time) + '</small></div>' +
+              '<div style="font-size:12.5px;font-weight:700;margin:2px 0">' + esc(en ? (m.subjectEn || m.subject) : m.subject) + '</div>' +
+              '<div class="muted" style="font-size:12px">' + esc(en ? (m.bodyEn || m.body) : m.body) + '</div>' +
             '</div>';
           }).join('') +
         '</div>' +
@@ -249,7 +222,6 @@
     renderShell: renderShell,
     toast: toast,
     openNewRequestModal: openNewRequestModal,
-    openForgotModal: openForgotModal
   };
 
   function navItem(route, label, icon, badge) {
@@ -262,11 +234,12 @@
 
   function renderShell() {
     var st = S.get();
+    var displayName = st.lang === 'en' ? (st.user.nameEn || st.user.name) : st.user.name;
     document.documentElement.setAttribute('lang', st.lang || 'ar');
     document.documentElement.setAttribute('dir', st.lang === 'en' ? 'ltr' : 'rtl');
 
     if (!st.loggedIn) {
-      document.title = 'تسجيل الدخول · ABC Company';
+      document.title = (st.lang === 'en' ? 'Demo Sign In' : 'تسجيل الدخول التجريبي') + ' · ABC Company';
       P.renderLogin(root, appApi);
       return;
     }
@@ -276,6 +249,18 @@
     var unreadN = S.unreadNotifCount();
     var unreadM = S.unreadMsgCount();
     var activeSig = st.signatures.find(function (s) { return s.id === st.activeSignatureId; });
+    var selectedDepartment = window.ABC_DATA.company.departments.find(function (item) { return item.id === st.user.department; });
+    var departmentNav = {
+      hr: [['requests', 'HR Requests', 'طلبات HR'], ['interviews', 'Internal Opportunities', 'فرص داخلية']],
+      sales: [['complaints', 'Sales Inquiries', 'استفسارات المبيعات'], ['cs-new', 'New Inquiry', 'استفسار جديد']],
+      finance: [['requests', 'Expense Requests', 'طلبات المصروفات'], ['announcements', 'Finance Notices', 'إعلانات المالية']],
+      dev: [['suggestions', 'Project Updates', 'تحديثات المشروعات'], ['requests', 'Technical Requests', 'الطلبات التقنية']],
+      it: [['requests', 'IT Support Requests', 'طلبات دعم IT'], ['notifications', 'IT Notices', 'تنبيهات IT']],
+      management: [['announcements', 'Company Announcements', 'إعلانات الشركة'], ['company', 'Company Overview', 'ملخص الشركة']]
+    };
+    var departmentNavItems = (departmentNav[st.user.department] || []).map(function (item) {
+      return navItem(item[0], st.lang === 'en' ? item[1] : item[2], item[0] === 'announcements' ? 'bell' : item[0] === 'company' ? 'building' : 'send');
+    }).join('');
 
     var tabsHtml = st.openTabs.map(function (tb) {
       var isAct = tb.id === currentRoute;
@@ -294,7 +279,7 @@
     root.innerHTML =
       '<div class="print-brand" aria-hidden="true">' +
         '<img src="assets/brand-logo.svg" alt="ABC Company">' +
-        '<span>' + esc(st.user.name) + ' · <b class="num">' + esc(st.user.username) + '</b></span>' +
+        '<span>' + esc(displayName) + ' · <b class="num">' + esc(st.user.username) + '</b></span>' +
       '</div>' +
 
       '<div class="app ' + (sbCollapsed ? 'sb-collapsed' : '') + ' ' + (sbMobileOpen ? 'sb-mobile-open' : '') + '">' +
@@ -312,9 +297,14 @@
               '<div class="group-h" data-grp="home">' + I('home') + '<span>' + esc(P.t('home')) + '</span>' + I('chev', 'chev') + '</div>' +
               '<div class="items">' + navItem('overview', P.t('companyHome'), 'home') + '</div>' +
             '</div>' +
+            '<div class="group ' + (openGroups.department ? 'open' : '') + '">' +
+              '<div class="group-h" data-grp="department">' + I('building') + '<span>' + esc(selectedDepartment ? selectedDepartment[st.lang === 'en' ? 'en' : 'ar'] : P.t('departmentDashboard')) + '</span>' + I('chev', 'chev') + '</div>' +
+              '<div class="items">' + navItem('department', P.t('departmentDashboard'), 'building') + departmentNavItems + '</div>' +
+            '</div>' +
             '<div class="group ' + (openGroups.employee ? 'open' : '') + '">' +
               '<div class="group-h" data-grp="employee">' + I('users') + '<span>' + esc(P.t('employeePortal')) + '</span>' + I('chev', 'chev') + '</div>' +
               '<div class="items">' +
+                navItem('department', P.t('departmentDashboard'), 'building') +
                 navItem('requests', P.t('myRequests'), 'send') +
                 navItem('interviews', P.t('interviews'), 'calendar') +
                 navItem('evaluations', P.t('evaluations'), 'star') +
@@ -349,8 +339,8 @@
           '</div>' +
 
           '<div class="user">' +
-            '<div class="avatar" data-nav="account" title="' + esc(st.user.name) + '">' + esc((st.user.name || 'أ').charAt(0)) + '</div>' +
-            '<div class="meta" data-nav="account"><div style="font-weight:700">' + esc(st.user.name) + '</div><div class="muted" style="font-size:11px">' + esc(st.user.username) + '</div></div>' +
+            '<div class="avatar" data-nav="account" title="' + esc(displayName) + '">' + esc((displayName || 'A').charAt(0)) + '</div>' +
+            '<div class="meta" data-nav="account"><div style="font-weight:700">' + esc(displayName) + '</div><div class="muted" style="font-size:11px">' + esc(st.user.username) + '</div></div>' +
             '<button type="button" class="btn icon ghost" id="btn-logout" title="' + esc(P.t('logout')) + '">' + I('logout') + '</button>' +
           '</div>' +
         '</aside>' +
@@ -482,6 +472,7 @@
     // Render active page
     var content = document.getElementById('page-content');
     if (currentRoute.indexOf('request:') === 0) P.renderRequestDetail(content, appApi, currentRoute.split(':')[1]);
+    else if (currentRoute === 'department') P.renderDepartment(content, appApi);
     else if (currentRoute === 'overview') P.renderOverview(content, appApi);
     else if (currentRoute === 'company') P.renderCompany(content, appApi);
     else if (currentRoute === 'announcements') P.renderAnnouncements(content, appApi);

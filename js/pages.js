@@ -24,6 +24,12 @@ window.ABC_PAGES = (function () {
   function renderLogin(root, app) {
     var st = window.ABC_STORE.get();
     var isEn = st.lang === 'en';
+    var departments = window.ABC_DATA.company.departments;
+    var departmentOptions = departments.map(function (department) {
+      return '<option value="' + esc(department.id) + '" ' + (st.user.department === department.id ? 'selected' : '') + '>' +
+        esc(department[isEn ? 'en' : 'ar']) + ' · ' + esc(department.group || (isEn ? 'Management demo' : 'إدارة تجريبية')) +
+      '</option>';
+    }).join('');
     root.innerHTML =
       '<div class="login-page">' +
         '<section class="login-brand">' +
@@ -41,24 +47,23 @@ window.ABC_PAGES = (function () {
             '<p class="login-sub">' + esc(t('loginSub')) + '</p>' +
             '<div class="login-field">' +
               '<label for="login-user">' + esc(t('loginUser')) + '</label>' +
-              '<div class="login-input-wrap">' + I('user') +
-                '<input id="login-user" autocomplete="username" value="' + esc(st.rememberMe ? st.user.username : '') + '" placeholder="1042">' +
-              '</div>' +
+              '<div class="login-input-wrap">' + I('user') + '<select id="login-user" required>' +
+                '<option value="">' + (isEn ? 'Choose a lab user' : 'اختر مستخدم المختبر') + '</option>' +
+                window.ABC_DATA.demoUsers.map(function (name) { return '<option value="' + esc(name) + '" ' + (st.rememberMe && st.user.name === name ? 'selected' : '') + '>' + esc(name) + '</option>'; }).join('') +
+              '</select></div>' +
             '</div>' +
             '<div class="login-field">' +
-              '<label for="login-pass">' + esc(t('loginPass')) + '</label>' +
-              '<div class="login-input-wrap">' + I('lock') +
-                '<input id="login-pass" type="password" autocomplete="current-password" placeholder="•••••">' +
-                '<button type="button" class="login-eye" id="login-eye-btn" aria-label="Show password">' + I('eye') + '</button>' +
-              '</div>' +
+              '<label for="login-department">' + esc(t('loginDepartment')) + '</label>' +
+              '<div class="login-input-wrap">' + I('building') + '<select id="login-department" required>' +
+                '<option value="">' + (isEn ? 'Choose a demo department' : 'اختر قسماً تجريبياً') + '</option>' + departmentOptions +
+              '</select></div>' +
             '</div>' +
             '<div class="login-row">' +
               '<label><input type="checkbox" id="login-remember" ' + (st.rememberMe ? 'checked' : '') + '> ' + esc(t('rememberMe')) + '</label>' +
-              '<a href="#/forgot" id="login-forgot">' + esc(t('forgotPass')) + '</a>' +
             '</div>' +
             '<button type="submit" class="login-submit">' + esc(t('signIn')) + '</button>' +
             '<div class="login-demo-hint">' +
-              (isEn ? 'Demo only: code <b>1042</b> / password <b>abc123</b>. Not secure or shared.' : 'تجريبي فقط: الكود <b>1042</b> / كلمة المرور <b>abc123</b>. لا يوفر دخولاً آمناً أو بيانات مشتركة.') +
+              (isEn ? 'Demo selection only. This does not authenticate with Active Directory or check AD group membership.' : 'اختيار تجريبي فقط. لا توجد مصادقة عبر Active Directory أو تحقق من عضوية المجموعات.') +
             '</div>' +
           '</form>' +
         '</section>' +
@@ -72,34 +77,26 @@ window.ABC_PAGES = (function () {
       renderLogin(root, app);
     });
 
-    var eyeBtn = document.getElementById('login-eye-btn');
-    var passEl = document.getElementById('login-pass');
-    eyeBtn.addEventListener('click', function () {
-      var isPwd = passEl.type === 'password';
-      passEl.type = isPwd ? 'text' : 'password';
-      eyeBtn.innerHTML = I(isPwd ? 'eyeOff' : 'eye');
-    });
-
-    document.getElementById('login-forgot').addEventListener('click', function (e) {
-      e.preventDefault();
-      app.openForgotModal();
-    });
-
     document.getElementById('login-form').addEventListener('submit', function (e) {
       e.preventDefault();
       var u = document.getElementById('login-user').value.trim();
-      var p = passEl.value;
-      if (!u) { app.toast(isEn ? 'Please enter username' : 'أدخل اسم الدخول أو كود الموظف', 'err'); return; }
-      var matchesDemoUser = (u === st.user.username || u === st.user.loginAlias);
-      if (!matchesDemoUser || p !== st.user.password) {
-        app.toast(isEn ? 'Use the demo account shown above.' : 'استخدم بيانات الدخول التجريبية الموضحة أعلاه.', 'err');
+      var departmentId = document.getElementById('login-department').value;
+      var department = departments.find(function (item) { return item.id === departmentId; });
+      if (!u || !department) {
+        app.toast(isEn ? 'Choose a lab user and a demo department.' : 'اختر مستخدم المختبر والقسم التجريبي.', 'err');
         return;
       }
+      st.user.name = u;
+      st.user.nameEn = u;
+      st.user.username = isEn ? 'Browser demo' : 'اختيار تجريبي';
+      st.user.department = department.id;
+      st.user.jobTitle = isEn ? 'Demo employee' : 'موظف تجريبي';
+      st.user.jobTitleEn = 'Demo employee';
       st.loggedIn = true;
       st.rememberMe = document.getElementById('login-remember').checked;
       window.ABC_STORE.save();
-      app.toast(isEn ? 'Welcome back!' : 'تم تسجيل الدخول بنجاح', 'ok');
-      app.navigate('overview');
+      app.toast(isEn ? 'Demo dashboard opened.' : 'تم فتح لوحة العرض التجريبية.', 'ok');
+      app.navigate('department');
     });
   }
 
@@ -116,11 +113,11 @@ window.ABC_PAGES = (function () {
 
     var rowsHtml = st.requests.map(function (r) {
       var tp = window.ABC_DATA.requestTypes.find(function (x) { return x.id === r.type; }) || { icon: 'calendar' };
-      var stLbl = r.tableStatus || r.statusLabel;
+      var stLbl = isEn ? (r.tableStatusEn || r.statusLabelEn || r.tableStatus || r.statusLabel) : (r.tableStatus || r.statusLabel);
       return '<tr class="clickable" data-open-req="' + esc(r.id) + '">' +
         '<td><span class="num"><b>' + esc(r.id) + '</b></span></td>' +
         '<td><div class="row nowrap" style="gap:9px">' + I(tp.icon) +
-          '<div><b>' + esc(r.typeLabel) + '</b><div class="sub">' + esc(r.subType) + ' · ' + esc(r.days) + (isEn ? ' day' : ' يوم') + ' · <span class="num">' + esc(r.date) + '</span></div></div></div></td>' +
+          '<div><b>' + esc(isEn ? (r.typeLabelEn || r.typeLabel) : r.typeLabel) + '</b><div class="sub">' + esc(isEn ? (r.subTypeEn || r.subType) : r.subType) + ' · ' + esc(r.days) + (isEn ? ' day' : ' يوم') + ' · <span class="num">' + esc(r.date) + '</span></div></div></div></td>' +
         '<td><span class="pill stretch ' + pillClass(r) + '">' + esc(stLbl) + '</span></td>' +
         '<td><span class="num nowrap">' + esc(r.submittedAt) + '</span></td>' +
         '<td><small class="muted">' + esc(r.reply || '') + '</small></td>' +
@@ -196,11 +193,11 @@ window.ABC_PAGES = (function () {
   }
 
   /* ======================== REQUEST DETAIL ======================== */
-  function buildCalendarStrip(isoDate, weeklyOffDay) {
+  function buildCalendarStrip(isoDate, weeklyOffDay, en) {
     var base = new Date(isoDate + 'T12:00:00');
     if (isNaN(base.getTime())) base = new Date();
-    var dayNames = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
-    var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    var dayNames = en ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+    var months = en ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] : ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     var html = '';
     for (var offset = -3; offset <= 3; offset++) {
       var d = new Date(base);
@@ -211,7 +208,7 @@ window.ABC_PAGES = (function () {
         (offset === -3 ? '<span class="tag">' + months[d.getMonth()] + '</span>' : '') +
         '<span>' + dayNames[d.getDay()] + '</span>' +
         '<b>' + d.getDate() + '</b>' +
-        (isOff ? '<span class="tag">أسبوعية</span>' : '') +
+        (isOff ? '<span class="tag">' + (en ? 'Weekly off' : 'أسبوعية') + '</span>' : '') +
       '</div>';
     }
     return html;
@@ -219,20 +216,27 @@ window.ABC_PAGES = (function () {
 
   function renderRequestDetail(el, app, id) {
     var st = window.ABC_STORE.get();
+    var en = st.lang === 'en';
     var req = st.requests.find(function (r) { return r.id === id; });
     if (!req) {
-      el.innerHTML = '<div class="card"><h3>الطلب غير موجود</h3><button class="btn primary" id="back-reqs">العودة إلى طلباتي</button></div>';
+      el.innerHTML = '<div class="card"><h3>' + (en ? 'Request not found' : 'الطلب غير موجود') + '</h3><button class="btn primary" id="back-reqs">' + (en ? 'Back to requests' : 'العودة إلى طلباتي') + '</button></div>';
       document.getElementById('back-reqs').addEventListener('click', function () { app.navigate('requests'); });
       return;
     }
 
     var stampCls = req.status === 'review' ? 'info' : (req.status === 'rejected' ? 'danger' : '');
-    var stampTxt = req.status === 'review' ? 'قيد المراجعة' : (req.status === 'rejected' ? 'مرفوض' : 'مقبول');
+    var stampTxt = en ? (req.statusLabelEn || (req.status === 'review' ? 'In review' : req.status === 'rejected' ? 'Rejected' : 'Approved')) : (req.statusLabel || (req.status === 'review' ? 'قيد المراجعة' : req.status === 'rejected' ? 'مرفوض' : 'مقبول'));
 
     var stepsHtml = req.steps.map(function (s) {
+      var stepLabelsEn = {
+        'إرسال تجريبي': 'Demo submitted',
+        'مراجعة توضيحية': 'Demo review',
+        'حل توضيحي': 'Demo resolution',
+        'مراجعة مالية توضيحية': 'Demo finance review'
+      };
       return '<div class="tl-item ' + (s.done ? '' : 'pending') + '">' +
         '<div class="tl-dot">' + I(s.done ? 'check' : 'clock') + '</div>' +
-        '<div class="tl-body"><b>' + esc(s.title) + '</b><small>' + esc(s.by) + ' · <span class="num">' + esc(s.at) + '</span></small></div>' +
+        '<div class="tl-body"><b>' + esc(en ? (stepLabelsEn[s.title] || s.title) : s.title) + '</b><small>' + esc(en && s.by === 'موظف تجريبي' ? 'Demo employee' : s.by) + ' · <span class="num">' + esc(s.at) + '</span></small></div>' +
       '</div>';
     }).join('');
 
@@ -240,13 +244,12 @@ window.ABC_PAGES = (function () {
       '<div class="req-hero">' +
         '<div class="req-hero-top">' +
           '<div>' +
-            '<div class="muted" style="font-size:12.5px"><b class="num">' + esc(req.id) + '</b> · قدّمه ' + esc(st.user.name) + ' · <span class="num">' + esc(req.submittedAt) + '</span></div>' +
-            '<h2 class="req-title">' + esc(req.typeLabel) + ' ' + esc(req.subType) + '</h2>' +
+            '<div class="muted" style="font-size:12.5px"><b class="num">' + esc(req.id) + '</b> · ' + (en ? 'Submitted by ' : 'قدّمه ') + esc(en ? (st.user.nameEn || st.user.name) : st.user.name) + ' · <span class="num">' + esc(req.submittedAt) + '</span></div>' +
+            '<h2 class="req-title">' + esc(en ? (req.typeLabelEn || req.typeLabel) : req.typeLabel) + ' ' + esc(en ? (req.subTypeEn || req.subType) : req.subType) + '</h2>' +
             '<div class="req-meta-line">' +
-              '<b>' + esc(st.user.name) + '</b>' +
-              '<span>| ' + esc(st.user.jobTitle) + '</span>' +
-              '<span>| ' + esc(st.user.branch) + ' (' + esc(st.user.username) + ')</span>' +
-              '<span>| معاد العمل: ' + esc(st.user.shift) + '</span>' +
+              '<b>' + esc(en ? (st.user.nameEn || st.user.name) : st.user.name) + '</b>' +
+              '<span>| ' + esc(en ? (st.user.jobTitleEn || st.user.jobTitle) : st.user.jobTitle) + '</span>' +
+              '<span>| ' + esc(en ? st.user.branchEn : st.user.branch) + '</span>' +
             '</div>' +
           '</div>' +
           '<div class="row">' +
@@ -255,21 +258,21 @@ window.ABC_PAGES = (function () {
         '</div>' +
 
         '<div class="req-strip-row">' +
-          '<div class="req-days-count"><div class="v">' + esc(req.days) + '</div><div class="l">يوم</div></div>' +
-          '<div class="cal-strip">' + buildCalendarStrip(req.date, st.user.weeklyOffDay) + '</div>' +
+          '<div class="req-days-count"><div class="v">' + esc(req.days) + '</div><div class="l">' + (en ? 'day(s)' : 'يوم') + '</div></div>' +
+          '<div class="cal-strip">' + buildCalendarStrip(req.date, st.user.weeklyOffDay, en) + '</div>' +
         '</div>' +
 
         '<div class="req-sign-row">' +
           '<div class="req-sign-box">' +
-            '<div class="l">مقدم الطلب</div>' +
-            '<div class="v">' + esc(st.user.name) + '</div>' +
-            '<div class="d">✓ قدّمه <span class="num">' + esc(req.submittedAt.split(' ')[0]) + '</span></div>' +
+            '<div class="l">' + (en ? 'Submitted by' : 'مقدم الطلب') + '</div>' +
+            '<div class="v">' + esc(en ? (st.user.nameEn || st.user.name) : st.user.name) + '</div>' +
+            '<div class="d">✓ ' + (en ? 'Submitted ' : 'قدّمه ') + '<span class="num">' + esc(req.submittedAt.split(' ')[0]) + '</span></div>' +
           '</div>' +
           '<div class="req-sign-box">' +
-            '<div class="l">النتيجة</div>' +
+            '<div class="l">' + (en ? 'Outcome' : 'النتيجة') + '</div>' +
             '<div class="v">' + esc(stampTxt) + '</div>' +
             '<div class="d" style="color:' + (req.status === 'review' ? 'var(--info)' : req.status === 'rejected' ? 'var(--danger)' : 'var(--success)') + '">' +
-              (req.decidedAt ? '✓ <span class="num">' + esc(req.decidedAt) + '</span>' : 'بانتظار القرار') +
+              (req.decidedAt ? '✓ <span class="num">' + esc(req.decidedAt) + '</span>' : (en ? 'Awaiting decision' : 'بانتظار القرار')) +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -277,27 +280,27 @@ window.ABC_PAGES = (function () {
 
       '<div class="row no-print" style="margin-bottom:14px;justify-content:space-between">' +
         '<div class="row">' +
-          '<button class="btn" id="req-print">' + I('print') + 'طباعة الطلب</button>' +
-          '<button class="btn ghost" id="req-back">← العودة لطلباتي</button>' +
+          '<button class="btn" id="req-print">' + I('print') + (en ? 'Print request' : 'طباعة الطلب') + '</button>' +
+          '<button class="btn ghost" id="req-back">← ' + (en ? 'Back to requests' : 'العودة لطلباتي') + '</button>' +
         '</div>' +
         (req.status === 'review' ?
           '<div class="row">' +
-            '<button class="btn primary" id="req-approve">' + I('check') + 'اعتماد (تجربة مشرف)</button>' +
-            '<button class="btn danger" id="req-reject">' + I('x') + 'رفض</button>' +
+            '<button class="btn primary" id="req-approve">' + I('check') + (en ? 'Approve (demo)' : 'اعتماد (تجربة مشرف)') + '</button>' +
+            '<button class="btn danger" id="req-reject">' + I('x') + (en ? 'Reject' : 'رفض') + '</button>' +
           '</div>' : '') +
       '</div>' +
 
       '<div class="card" style="padding:0;overflow:hidden;margin-bottom:14px">' +
         '<table class="kv-table">' +
-          '<tr><th>الفترة</th><td class="num">' + esc(req.date) + '</td></tr>' +
-          '<tr><th>نوع ' + esc(req.typeLabel) + '</th><td>' + esc(req.subType) + '</td></tr>' +
-          '<tr><th>ملاحظة</th><td>' + esc(req.note || '—') + '</td></tr>' +
-          '<tr><th>الأيام</th><td><span class="num">' + esc(req.days) + '</span><small>' + esc(req.deductNote || '') + '</small></td></tr>' +
+          '<tr><th>' + (en ? 'Date' : 'الفترة') + '</th><td class="num">' + esc(req.date) + '</td></tr>' +
+          '<tr><th>' + esc(en ? (req.typeLabelEn || req.typeLabel) : req.typeLabel) + '</th><td>' + esc(en ? (req.subTypeEn || req.subType) : req.subType) + '</td></tr>' +
+          '<tr><th>' + (en ? 'Note' : 'ملاحظة') + '</th><td>' + esc(req.note || '—') + '</td></tr>' +
+          '<tr><th>' + (en ? 'Days' : 'الأيام') + '</th><td><span class="num">' + esc(req.days) + '</span><small>' + esc(en && req.deductNote === 'لا يخصم رصيداً حقيقياً' ? 'No real balance is deducted.' : en && req.deductNote === 'لا ينطبق' ? 'Not applicable.' : (req.deductNote || '')) + '</small></td></tr>' +
         '</table>' +
       '</div>' +
 
       '<div class="card">' +
-        '<div class="card-h">' + I('layers') + 'مسار الطلب <small class="muted" style="font-weight:400;margin-inline-start:auto">لقطة وقت التقديم · بعض الخطوات داخلية لا تظهر لك</small></div>' +
+        '<div class="card-h">' + I('layers') + (en ? 'Request history' : 'مسار الطلب') + ' <small class="muted" style="font-weight:400;margin-inline-start:auto">' + (en ? 'Demo submission history.' : 'سجل إرسال تجريبي.') + '</small></div>' +
         '<div class="timeline">' + stepsHtml + '</div>' +
       '</div>';
 
@@ -306,13 +309,13 @@ window.ABC_PAGES = (function () {
     var ap = document.getElementById('req-approve');
     if (ap) ap.addEventListener('click', function () {
       window.ABC_STORE.approveRequest(req.id);
-      app.toast('تم اعتماد الطلب ' + req.id + ' (محاكاة المشرف)', 'ok');
+      app.toast((en ? 'Demo approval recorded: ' : 'تم اعتماد الطلب تجريبياً: ') + req.id, 'ok');
       app.renderShell();
     });
     var rj = document.getElementById('req-reject');
     if (rj) rj.addEventListener('click', function () {
       window.ABC_STORE.rejectRequest(req.id);
-      app.toast('تم رفض الطلب ' + req.id, 'err');
+      app.toast((en ? 'Demo rejection recorded: ' : 'تم رفض الطلب تجريبياً: ') + req.id, 'err');
       app.renderShell();
     });
   }
@@ -321,8 +324,7 @@ window.ABC_PAGES = (function () {
   function renderAccount(el, app) {
     var st = window.ABC_STORE.get();
     var en = st.lang === 'en';
-    var branchScope = st.user.branchScope || '—';
-    if (en && branchScope === 'الدقهلية (الفرع الرئيسي)') branchScope = 'Dakahlia (Main Branch)';
+    var department = window.ABC_DATA.company.departments.find(function (item) { return item.id === st.user.department; });
     var mode = window.ABC_THEME.getMode();
     var curTheme = window.ABC_THEME.getTheme(mode);
     var themes = window.ABC_THEME.list[mode];
@@ -352,19 +354,11 @@ window.ABC_PAGES = (function () {
           '<h3 class="card-h">' + I('users') + (en ? 'Profile' : 'حسابي') + '</h3>' +
           '<div class="stack" style="gap:12px">' +
             '<div><div class="muted" style="font-size:12px">' + (en ? 'Name' : 'الاسم') + '</div><b>' + esc(en ? (st.user.nameEn || st.user.name) : st.user.name) + '</b></div>' +
-            '<div><div class="muted" style="font-size:12px">' + (en ? 'Username' : 'اسم المستخدم') + '</div><b class="num">' + esc(st.user.username) + '</b></div>' +
-            '<div><div class="muted" style="font-size:12px">' + (en ? 'Role' : 'الدور') + '</div><b>' + esc(en ? (st.user.roleEn || st.user.role) : st.user.role) + '</b></div>' +
-            '<div><div class="muted" style="font-size:12px">' + (en ? 'Branch scope' : 'نطاق الفروع') + '</div><b>' + esc(en ? (st.user.branchScopeEn || branchScope) : branchScope) + '</b></div>' +
+            '<div><div class="muted" style="font-size:12px">' + (en ? 'Sign-in mode' : 'نوع الدخول') + '</div><b>' + esc(st.user.username) + '</b></div>' +
+            '<div><div class="muted" style="font-size:12px">' + (en ? 'Department' : 'القسم') + '</div><b>' + esc(department ? department[en ? 'en' : 'ar'] : '—') + '</b></div>' +
+            '<div><div class="muted" style="font-size:12px">' + (en ? 'Lab location' : 'موقع المختبر') + '</div><b>' + esc(st.user[en ? 'branchEn' : 'branch'] || '—') + '</b></div>' +
           '</div>' +
         '</div>' +
-
-        '<form class="card" id="acc-pwd-form">' +
-          '<h3 class="card-h">' + I('key') + (en ? 'Change Password (Demo)' : 'تغيير كلمة المرور (تجريبي)') + '</h3>' +
-          '<div class="field"><label>' + (en ? 'Current password' : 'كلمة المرور الحالية') + '</label><input type="password" id="pwd-cur" required></div>' +
-          '<div class="field"><label>' + (en ? 'New password (4+ characters)' : 'الجديدة (4 أحرف على الأقل)') + '</label><input type="password" id="pwd-new" required></div>' +
-          '<div class="field"><label>' + (en ? 'Confirm new password' : 'تأكيد الجديدة') + '</label><input type="password" id="pwd-conf" required></div>' +
-          '<button type="submit" class="btn primary block">' + (en ? 'Save' : 'حفظ') + '</button>' +
-        '</form>' +
 
         '<div class="card">' +
           '<h3 class="card-h">' + I('globe') + (en ? 'Language' : 'اللغة') + '</h3>' +
@@ -385,23 +379,11 @@ window.ABC_PAGES = (function () {
           '<div class="muted" style="font-size:11.5px;margin-top:8px">' + (en ? 'Mode and theme preferences are stored in this browser.' : 'يُحفظ الوضع والثيم محلياً في هذا المتصفح.') + '</div>' +
         '</div>' +
 
-        '<form class="card" id="acc-login-form">' +
-          '<h3 class="card-h">' + I('user') + (en ? 'Demo Login Alias' : 'اسم الدخول التجريبي') + '</h3>' +
-          '<p class="muted" style="font-size:12px;margin-top:0">' + (en ? 'Current alias: ' : 'الاسم الحالي: ') + '<b class="num">' + esc(st.user.loginAlias) + '</b></p>' +
-          '<div class="field"><label>' + (en ? 'New alias' : 'اسم الدخول الجديد') + '</label><input id="new-login" placeholder="' + (en ? 'e.g. ahmed.mahmoud' : 'مثال: ahmed.mahmoud') + '" required></div>' +
-          '<div class="field"><label>' + (en ? 'Current password' : 'كلمة المرور الحالية') + '</label><input type="password" id="login-cur-pwd" required></div>' +
-          '<button type="submit" class="btn primary block">' + (en ? 'Save' : 'حفظ') + '</button>' +
-        '</form>' +
-
-        '<form class="card" id="acc-pin-form">' +
-          '<h3 class="card-h">' + I('lock') + (en ? 'Password Recovery PIN (Demo)' : 'رقم استعادة كلمة المرور (تجريبي)') + '</h3>' +
-          '<p class="muted" style="font-size:12px;margin-top:0">' + (en ? 'Use a four-digit PIN to reset the demo password.' : 'استخدم رقماً من 4 أرقام لاستعادة كلمة المرور التجريبية.') + '</p>' +
-          (!st.user.recoveryPin ? '<div class="warn-txt" style="margin-bottom:8px;color:var(--danger);font-size:12px;font-weight:700">' + (en ? 'No recovery PIN is set.' : 'لم يتم إعداد رقم استعادة بعد.') + '</div>' : '<div style="margin-bottom:8px;color:var(--success);font-size:12px;font-weight:700">✓ ' + (en ? 'Recovery PIN enabled' : 'تم تفعيل رقم الاستعادة') + '</div>') +
-          '<div class="field"><label>' + (en ? 'Four-digit PIN' : 'الرقم السري (4 أرقام)') + '</label><input id="pin-new" maxlength="4" pattern="\\d{4}" placeholder="1234" required></div>' +
-          '<div class="field"><label>' + (en ? 'Confirm PIN' : 'تأكيد الرقم السري') + '</label><input id="pin-conf" maxlength="4" pattern="\\d{4}" placeholder="1234" required></div>' +
-          '<div class="field"><label>' + (en ? 'Current password' : 'كلمة المرور الحالية') + '</label><input type="password" id="pin-pwd" required></div>' +
-          '<button type="submit" class="btn primary block">' + (en ? 'Save' : 'حفظ') + '</button>' +
-        '</form>' +
+        '<section class="card">' +
+          '<h3 class="card-h">' + I('lock') + (en ? 'Active Directory' : 'Active Directory') + '</h3>' +
+          '<p class="muted">' + (en ? 'The current sign-in is a local department-selection demo. It does not validate an ABC.LOCAL account or group membership. Real AD authentication requires a server-side implementation.' : 'الدخول الحالي محاكاة محلية لاختيار القسم. لا يتحقق من حساب ABC.LOCAL أو عضوية المجموعة. تتطلب مصادقة AD الفعلية تنفيذاً من جهة الخادم.') + '</p>' +
+          '<b class="num">' + esc(department ? department.group || (en ? 'Management demo selection' : 'اختيار إدارة تجريبي') : '—') + '</b>' +
+        '</section>' +
 
         '<div class="card" style="grid-column:1 / -1">' +
           '<div class="row between" style="margin-bottom:10px"><h3 class="card-h" style="margin:0">' + I('pen') + (en ? 'My Signature' : 'توقيعي') + '</h3><small class="muted num">' + esc(window.ABC_STORE.formatNow()) + '</small></div>' +
@@ -417,49 +399,6 @@ window.ABC_PAGES = (function () {
           '</div>' +
         '</div>' +
       '</div>';
-
-    // Password change
-    document.getElementById('acc-pwd-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var cur = document.getElementById('pwd-cur').value;
-      var nw = document.getElementById('pwd-new').value;
-      var cf = document.getElementById('pwd-conf').value;
-      if (cur !== st.user.password && cur !== 'abc123') { app.toast(en ? 'Current password is incorrect.' : 'كلمة المرور الحالية غير صحيحة', 'err'); return; }
-      if (nw.length < 4) { app.toast(en ? 'New password is too short.' : 'كلمة المرور الجديدة قصيرة جداً', 'err'); return; }
-      if (nw !== cf) { app.toast(en ? 'Password confirmation does not match.' : 'تأكيد كلمة المرور غير مطابق', 'err'); return; }
-      st.user.password = nw;
-      window.ABC_STORE.save();
-      e.target.reset();
-      app.toast(en ? 'Demo password updated.' : 'تم تحديث كلمة المرور بنجاح', 'ok');
-    });
-
-    // Login alias
-    document.getElementById('acc-login-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var alias = document.getElementById('new-login').value.trim();
-      var pwd = document.getElementById('login-cur-pwd').value;
-      if (pwd !== st.user.password && pwd !== 'abc123') { app.toast(en ? 'Current password is incorrect.' : 'كلمة المرور الحالية غير صحيحة', 'err'); return; }
-      if (!alias) return;
-      st.user.loginAlias = alias;
-      window.ABC_STORE.save();
-      app.toast((en ? 'Login alias saved: ' : 'تم حفظ اسم الدخول: ') + alias, 'ok');
-      renderAccount(el, app);
-    });
-
-    // Recovery PIN
-    document.getElementById('acc-pin-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var p1 = document.getElementById('pin-new').value.trim();
-      var p2 = document.getElementById('pin-conf').value.trim();
-      var pwd = document.getElementById('pin-pwd').value;
-      if (!/^\d{4}$/.test(p1)) { app.toast(en ? 'PIN must contain four digits.' : 'يجب أن يكون الرقم السري 4 أرقام', 'err'); return; }
-      if (p1 !== p2) { app.toast(en ? 'PIN confirmation does not match.' : 'تأكيد الرقم السري غير مطابق', 'err'); return; }
-      if (pwd !== st.user.password && pwd !== 'abc123') { app.toast(en ? 'Current password is incorrect.' : 'كلمة المرور الحالية غير صحيحة', 'err'); return; }
-      st.user.recoveryPin = p1;
-      window.ABC_STORE.save();
-      app.toast(en ? 'Recovery PIN saved.' : 'تم حفظ الرقم السري لاسترجاع كلمة المرور', 'ok');
-      renderAccount(el, app);
-    });
 
     // Language toggle
     el.querySelectorAll('[data-lang]').forEach(function (b) {
@@ -545,6 +484,7 @@ window.ABC_PAGES = (function () {
   var notifState = { tab: 'all', cat: 'all', unreadOnly: false, q: '', from: '', to: '' };
   function renderNotifications(el, app) {
     var st = window.ABC_STORE.get();
+    var en = st.lang === 'en';
     var cntAll = st.notifications.length;
     var cntHr = st.notifications.filter(function (n) { return n.category === 'hr'; }).length;
     var cntSys = st.notifications.filter(function (n) { return n.category === 'system'; }).length;
@@ -552,7 +492,7 @@ window.ABC_PAGES = (function () {
     var filtered = st.notifications.filter(function (n) {
       if (notifState.cat !== 'all' && n.category !== notifState.cat) return false;
       if (notifState.unreadOnly && n.read) return false;
-      if (notifState.q && (n.title + ' ' + n.body).toLowerCase().indexOf(notifState.q.toLowerCase()) < 0) return false;
+      if (notifState.q && ((en ? n.titleEn || n.title : n.title) + ' ' + (en ? n.bodyEn || n.body : n.body)).toLowerCase().indexOf(notifState.q.toLowerCase()) < 0) return false;
       if (notifState.from && n.date < notifState.from) return false;
       if (notifState.to && n.date > notifState.to) return false;
       return true;
@@ -568,53 +508,53 @@ window.ABC_PAGES = (function () {
           return '<div class="notif-item ' + (n.read ? '' : 'unread') + '">' +
             '<div class="notif-ic">' + I(n.category === 'hr' ? 'users' : 'shield') + '</div>' +
             '<div class="notif-body" style="cursor:pointer" data-open-notif="' + esc(n.id) + '">' +
-              '<b>' + esc(n.title) + '</b>' +
-              '<p>' + esc(n.body) + '</p>' +
+              '<b>' + esc(en ? (n.titleEn || n.title) : n.title) + '</b>' +
+              '<p>' + esc(en ? (n.bodyEn || n.body) : n.body) + '</p>' +
               '<small><span class="num">' + esc(n.time) + '</span> · ' + esc(n.meta) + '</small>' +
             '</div>' +
-            '<button type="button" class="btn icon ghost" data-toggle-read="' + esc(n.id) + '" title="' + (n.read ? 'تمييز كغير مقروء' : 'تعليم كمقروء') + '">' +
+            '<button type="button" class="btn icon ghost" data-toggle-read="' + esc(n.id) + '" title="' + (n.read ? (en ? 'Mark unread' : 'تمييز كغير مقروء') : (en ? 'Mark read' : 'تعليم كمقروء')) + '">' +
               I(n.read ? 'check' : 'eye') +
             '</button>' +
           '</div>';
         }).join('');
-    }).join('') : '<div class="card muted" style="text-align:center;padding:30px">لا توجد إشعارات مطابقة للفلاتر الحالية.</div>';
+    }).join('') : '<div class="card muted" style="text-align:center;padding:30px">' + (en ? 'No notifications match these filters.' : 'لا توجد إشعارات مطابقة للفلاتر الحالية.') + '</div>';
 
     var prefsHtml =
       '<div class="card" style="max-width:600px">' +
-        '<h3 class="card-h">' + I('settings') + 'تفضيلات الإشعارات</h3>' +
+        '<h3 class="card-h">' + I('settings') + (en ? 'Notification preferences' : 'تفضيلات الإشعارات') + '</h3>' +
         '<div class="stack" style="gap:12px">' +
-          '<label class="row between"><span>إشعارات الموارد البشرية والطلبات</span><input type="checkbox" data-pref="hr" ' + (st.notifPrefs.hr ? 'checked' : '') + '></label>' +
-          '<label class="row between"><span>تنبيهات النظام والإدارة</span><input type="checkbox" data-pref="system" ' + (st.notifPrefs.system ? 'checked' : '') + '></label>' +
-          '<label class="row between"><span>ملخص يومي عبر البريد الداخلي</span><input type="checkbox" data-pref="emailDigest" ' + (st.notifPrefs.emailDigest ? 'checked' : '') + '></label>' +
-          '<label class="row between"><span>إشعارات فورية داخل الشاشة</span><input type="checkbox" data-pref="browserToast" ' + (st.notifPrefs.browserToast ? 'checked' : '') + '></label>' +
+          '<label class="row between"><span>' + (en ? 'HR and request notices' : 'إشعارات الموارد البشرية والطلبات') + '</span><input type="checkbox" data-pref="hr" ' + (st.notifPrefs.hr ? 'checked' : '') + '></label>' +
+          '<label class="row between"><span>' + (en ? 'System and management notices' : 'تنبيهات النظام والإدارة') + '</span><input type="checkbox" data-pref="system" ' + (st.notifPrefs.system ? 'checked' : '') + '></label>' +
+          '<label class="row between"><span>' + (en ? 'Daily email digest (demo)' : 'ملخص يومي بالبريد (تجريبي)') + '</span><input type="checkbox" data-pref="emailDigest" ' + (st.notifPrefs.emailDigest ? 'checked' : '') + '></label>' +
+          '<label class="row between"><span>' + (en ? 'In-app alerts' : 'إشعارات داخل الشاشة') + '</span><input type="checkbox" data-pref="browserToast" ' + (st.notifPrefs.browserToast ? 'checked' : '') + '></label>' +
         '</div>' +
       '</div>';
 
     el.innerHTML =
       '<div class="page-h"><div><h2>' + esc(t('notifications')) + '</h2></div>' +
         '<div class="seg">' +
-          '<button type="button" data-ntab="all" class="' + (notifState.tab === 'all' ? 'active' : '') + '">' + I('bell') + 'كل الإشعارات</button>' +
-          '<button type="button" data-ntab="prefs" class="' + (notifState.tab === 'prefs' ? 'active' : '') + '">' + I('settings') + 'تفضيلاتي</button>' +
+          '<button type="button" data-ntab="all" class="' + (notifState.tab === 'all' ? 'active' : '') + '">' + I('bell') + (en ? 'All notices' : 'كل الإشعارات') + '</button>' +
+          '<button type="button" data-ntab="prefs" class="' + (notifState.tab === 'prefs' ? 'active' : '') + '">' + I('settings') + (en ? 'Preferences' : 'تفضيلاتي') + '</button>' +
         '</div>' +
       '</div>' +
       (notifState.tab === 'prefs' ? prefsHtml :
       '<div class="notif-layout">' +
         '<aside class="side-filter">' +
-          '<button class="sf-item ' + (notifState.cat === 'all' ? 'active' : '') + '" data-ncat="all">' + I('bell') + 'الكل<span class="cnt">' + cntAll + '</span></button>' +
-          '<button class="sf-item ' + (notifState.cat === 'hr' ? 'active' : '') + '" data-ncat="hr">' + I('users') + 'الموارد البشرية<span class="cnt">' + cntHr + '</span></button>' +
-          '<button class="sf-item ' + (notifState.cat === 'system' ? 'active' : '') + '" data-ncat="system">' + I('shield') + 'النظام والإدارة<span class="cnt">' + cntSys + '</span></button>' +
+          '<button class="sf-item ' + (notifState.cat === 'all' ? 'active' : '') + '" data-ncat="all">' + I('bell') + (en ? 'All' : 'الكل') + '<span class="cnt">' + cntAll + '</span></button>' +
+          '<button class="sf-item ' + (notifState.cat === 'hr' ? 'active' : '') + '" data-ncat="hr">' + I('users') + (en ? 'HR' : 'الموارد البشرية') + '<span class="cnt">' + cntHr + '</span></button>' +
+          '<button class="sf-item ' + (notifState.cat === 'system' ? 'active' : '') + '" data-ncat="system">' + I('shield') + (en ? 'System' : 'النظام والإدارة') + '<span class="cnt">' + cntSys + '</span></button>' +
         '</aside>' +
         '<div>' +
           '<div class="card" style="margin-bottom:12px">' +
             '<div class="row" style="gap:10px">' +
               '<div class="seg">' +
-                '<button type="button" data-nunread="0" class="' + (!notifState.unreadOnly ? 'active' : '') + '">الكل</button>' +
-                '<button type="button" data-nunread="1" class="' + (notifState.unreadOnly ? 'active' : '') + '">غير المقروء</button>' +
+                '<button type="button" data-nunread="0" class="' + (!notifState.unreadOnly ? 'active' : '') + '">' + (en ? 'All' : 'الكل') + '</button>' +
+                '<button type="button" data-nunread="1" class="' + (notifState.unreadOnly ? 'active' : '') + '">' + (en ? 'Unread' : 'غير المقروء') + '</button>' +
               '</div>' +
-              '<input id="n-search" style="flex:1;min-width:160px" placeholder="بحث في العنوان والنص…" value="' + esc(notifState.q) + '">' +
-              '<input type="date" id="n-from" value="' + esc(notifState.from) + '" title="من">' +
-              '<input type="date" id="n-to" value="' + esc(notifState.to) + '" title="إلى">' +
-              '<button type="button" class="btn sm" id="n-mark-all">' + I('check') + 'تعليم الكل كمقروء</button>' +
+              '<input id="n-search" style="flex:1;min-width:160px" placeholder="' + (en ? 'Search notices…' : 'بحث في الإشعارات…') + '" value="' + esc(notifState.q) + '">' +
+              '<input type="date" id="n-from" value="' + esc(notifState.from) + '" title="' + (en ? 'From' : 'من') + '">' +
+              '<input type="date" id="n-to" value="' + esc(notifState.to) + '" title="' + (en ? 'To' : 'إلى') + '">' +
+              '<button type="button" class="btn sm" id="n-mark-all">' + I('check') + (en ? 'Mark all read' : 'تعليم الكل كمقروء') + '</button>' +
             '</div>' +
           '</div>' +
           listHtml +
@@ -628,7 +568,7 @@ window.ABC_PAGES = (function () {
       c.addEventListener('change', function () {
         st.notifPrefs[c.getAttribute('data-pref')] = c.checked;
         window.ABC_STORE.save();
-        app.toast('تم حفظ تفضيلات الإشعارات', 'ok');
+        app.toast(en ? 'Demo preferences saved.' : 'تم حفظ تفضيلات الإشعارات', 'ok');
       });
     });
     el.querySelectorAll('[data-ncat]').forEach(function (b) {
@@ -647,7 +587,7 @@ window.ABC_PAGES = (function () {
     if (ma) ma.addEventListener('click', function () {
       st.notifications.forEach(function (n) { n.read = true; });
       window.ABC_STORE.save();
-      app.toast('تم تعليم جميع الإشعارات كمقروءة', 'ok');
+      app.toast(en ? 'All notices marked read.' : 'تم تعليم جميع الإشعارات كمقروءة', 'ok');
       app.renderShell();
     });
     el.querySelectorAll('[data-toggle-read]').forEach(function (b) {
@@ -667,6 +607,7 @@ window.ABC_PAGES = (function () {
   /* ======================== BRANCHES ======================== */
   var brState = { q: '', city: 'all', collapsed: {} };
   function renderBranches(el, app) {
+    var en = window.ABC_STORE.get().lang === 'en';
     var groups = window.ABC_DATA.branchGroups;
     var totalBranches = groups.reduce(function (s, g) { return s + g.items.length; }, 0);
     var govMap = {};
@@ -674,12 +615,12 @@ window.ABC_PAGES = (function () {
     var govCount = Object.keys(govMap).length;
 
     var sidebarHtml =
-      '<button class="gov-city ' + (brState.city === 'all' ? 'active' : '') + '" data-city="all"><span>كل الفروع</span><span class="c">' + totalBranches + '</span></button>' +
+      '<button class="gov-city ' + (brState.city === 'all' ? 'active' : '') + '" data-city="all"><span>' + (en ? 'All locations' : 'كل المواقع') + '</span><span class="c">' + totalBranches + '</span></button>' +
       Object.keys(govMap).map(function (gov) {
         var gc = govMap[gov].reduce(function (s, g) { return s + g.items.length; }, 0);
-        return '<div class="gov-title"><span>' + esc(gov) + '</span><span class="muted num">' + gc + '</span></div>' +
+        return '<div class="gov-title"><span>' + esc(en ? (govMap[gov][0].govEn || gov) : gov) + '</span><span class="muted num">' + gc + '</span></div>' +
           govMap[gov].map(function (g) {
-            return '<button class="gov-city ' + (brState.city === g.city ? 'active' : '') + '" data-city="' + esc(g.city) + '"><span>' + esc(g.city) + '</span><span class="c">' + g.items.length + '</span></button>';
+            return '<button class="gov-city ' + (brState.city === g.city ? 'active' : '') + '" data-city="' + esc(g.city) + '"><span>' + esc(en ? g.cityEn : g.city) + '</span><span class="c">' + g.items.length + '</span></button>';
           }).join('');
       }).join('');
 
@@ -688,32 +629,26 @@ window.ABC_PAGES = (function () {
       if (brState.city !== 'all' && g.city !== brState.city) return '';
       var items = g.items.filter(function (b) {
         if (!q) return true;
-        return (b.name + ' ' + b.en + ' ' + b.addr + ' ' + b.code + ' ' + g.city + ' ' + g.gov).toLowerCase().indexOf(q) >= 0;
+        return (b.name + ' ' + b.en + ' ' + b.addr + ' ' + b.addrEn + ' ' + b.code + ' ' + g.city + ' ' + g.cityEn).toLowerCase().indexOf(q) >= 0;
       });
       if (!items.length) return '';
       var isCol = !!brState.collapsed[g.city];
       return '<section class="city-section ' + (isCol ? 'collapsed' : '') + '">' +
         '<div class="city-h" data-toggle-city="' + esc(g.city) + '">' +
-          '<div><b>' + esc(g.city) + '</b><small>' + items.length + ' فرع · ' + esc(g.gov) + '</small></div>' +
+          '<div><b>' + esc(en ? g.cityEn : g.city) + '</b><small>' + items.length + (en ? ' demo location(s)' : ' موقع تجريبي') + ' · ' + esc(en ? g.govEn : g.gov) + '</small></div>' +
           I(isCol ? 'chevDown' : 'chevUp') +
         '</div>' +
         '<div class="city-grid">' +
           items.map(function (b) {
             return '<article class="br-card">' +
               '<div class="br-top">' +
-                '<div><div class="br-name">' + esc(b.name) + '</div><div class="br-en">' + esc(b.en) + '</div></div>' +
+                '<div><div class="br-name">' + esc(en ? b.en : b.name) + '</div><div class="br-en">' + esc(en ? b.name : b.en) + '</div></div>' +
                 '<span class="br-code">' + esc(b.code) + '</span>' +
               '</div>' +
-              '<div class="br-body">' +
-                '<div class="br-line">' + I('pin') + '<span>' + esc(b.addr) + '</span></div>' +
-                '<div class="br-phones">' +
-                  '<span><small>موبايل الفرع</small><b>' + esc(b.mobile) + '</b></span>' +
-                  '<span><small>أرضي</small><b>' + esc(b.phone) + '</b></span>' +
-                '</div>' +
-              '</div>' +
+              '<div class="br-body"><div class="br-line">' + I('pin') + '<span>' + esc(en ? b.addrEn : b.addr) + '</span></div>' +
+                '<div class="muted">' + (en ? 'Fictional lab location; no public contact details.' : 'موقع مختبر خيالي؛ لا توجد بيانات اتصال عامة.') + '</div></div>' +
               '<div class="br-foot">' +
-                '<button type="button" class="br-map" data-map="' + esc(b.name + ' ' + b.addr) + '">' + I('pin') + 'الخريطة</button>' +
-                '<button type="button" class="br-copy" data-copy="' + esc(b.name + ' — ' + b.addr + ' — ' + b.mobile + ' / ' + b.phone) + '" title="نسخ بيانات الفرع">' + I('copy') + '</button>' +
+                '<button type="button" class="br-copy" data-copy="' + esc((en ? b.en : b.name) + ' — ' + (en ? b.addrEn : b.addr)) + '" title="' + (en ? 'Copy demo location' : 'نسخ الموقع التجريبي') + '">' + I('copy') + '</button>' +
               '</div>' +
             '</article>';
           }).join('') +
@@ -723,15 +658,15 @@ window.ABC_PAGES = (function () {
 
     el.innerHTML =
       '<div class="page-h">' +
-        '<div><h2>' + esc(t('branches')) + '</h2><div class="sub">' + totalBranches + ' فرع في ' + groups.length + ' منطقة · ' + govCount + ' محافظات (بيانات تجريبية قابلة للتعديل من js/data.js)</div></div>' +
+        '<div><h2>' + esc(t('branches')) + '</h2><div class="sub">' + totalBranches + (en ? ' fictional company locations for this lab.' : ' مواقع خيالية للشركة ضمن المختبر.') + '</div></div>' +
       '</div>' +
       '<div class="branches-layout">' +
         '<aside class="gov-box">' + sidebarHtml + '</aside>' +
         '<div>' +
           '<div class="row" style="margin-bottom:12px">' +
-            '<input id="br-search" style="flex:1;min-width:200px" placeholder="ابحث باسم الفرع أو العنوان أو الكود أو المنطقة…" value="' + esc(brState.q) + '">' +
-            '<button type="button" class="btn sm" id="br-expand">فتح الكل</button>' +
-            '<button type="button" class="btn sm" id="br-collapse">إغلاق الكل</button>' +
+            '<input id="br-search" style="flex:1;min-width:200px" placeholder="' + (en ? 'Search locations or codes…' : 'ابحث عن المواقع أو الرموز…') + '" value="' + esc(brState.q) + '">' +
+            '<button type="button" class="btn sm" id="br-expand">' + (en ? 'Expand all' : 'فتح الكل') + '</button>' +
+            '<button type="button" class="btn sm" id="br-collapse">' + (en ? 'Collapse all' : 'إغلاق الكل') + '</button>' +
           '</div>' +
           (sectionsHtml || '<div class="card muted" style="text-align:center;padding:28px">لا توجد فروع مطابقة لبحثك.</div>') +
         '</div>' +
@@ -767,15 +702,66 @@ window.ABC_PAGES = (function () {
         } else { app.toast('تم تحديد البيانات للنسخ', 'ok'); }
       });
     });
-    el.querySelectorAll('[data-map]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var qMap = encodeURIComponent(b.getAttribute('data-map'));
-        window.open('https://www.google.com/maps/search/?api=1&query=' + qMap, '_blank', 'noopener');
-      });
-    });
   }
 
   /* ======================== OVERVIEW ======================== */
+  function renderDepartment(el, app) {
+    var st = window.ABC_STORE.get();
+    var en = st.lang === 'en';
+    var department = window.ABC_DATA.company.departments.find(function (item) { return item.id === st.user.department; });
+    if (!department) {
+      el.innerHTML = '<div class="card"><h2>' + (en ? 'Choose a demo department' : 'اختر قسماً تجريبياً') + '</h2><p>' + (en ? 'Sign out and select a department on the demo login screen.' : 'سجّل الخروج واختر القسم من شاشة الدخول التجريبية.') + '</p><button class="btn primary" id="dept-signout">' + esc(t('logout')) + '</button></div>';
+      document.getElementById('dept-signout').addEventListener('click', function () { st.loggedIn = false; window.ABC_STORE.save(); app.renderShell(); });
+      return;
+    }
+
+    var departmentAnnouncements = (st.announcements || []).filter(function (item) {
+      return department.id === 'management' || item.department === 'all' || item.department === department.id;
+    }).slice(0, 4);
+    var shortcutRoute = {
+      hr: 'requests', sales: 'complaints', finance: 'requests',
+      dev: 'suggestions', it: 'requests', management: 'announcements'
+    }[department.id] || 'requests';
+    var metricsHtml = department.metrics.map(function (metric) {
+      return '<div class="kpi"><div class="l">' + esc(metric[en ? 1 : 0]) + '</div><div class="v">' + esc(metric[2]) + '</div><div class="s">' + (en ? 'Illustrative demo data' : 'بيانات توضيحية تجريبية') + '</div></div>';
+    }).join('');
+    var servicesHtml = department[en ? 'servicesEn' : 'servicesAr'].map(function (service) {
+      return '<li>' + esc(service) + '</li>';
+    }).join('');
+    var announcementsHtml = departmentAnnouncements.map(function (item) {
+      return '<article style="padding:8px 0;border-bottom:1px solid var(--line-2)"><b>' + esc(item[en ? 'titleEn' : 'titleAr']) + '</b><p class="muted" style="margin:4px 0">' + esc(item[en ? 'bodyEn' : 'bodyAr']) + '</p><small class="num muted">' + esc(item.date) + '</small></article>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="hero-desk">' +
+        '<div><div class="pill info">' + esc(department.group || (en ? 'Management demo' : 'إدارة تجريبية')) + '</div>' +
+          '<h2>' + (en ? 'Welcome, ' : 'مرحباً، ') + esc(st.user.name) + '</h2>' +
+          '<p>' + esc(department[en ? 'en' : 'ar']) + ' · ' + esc(st.user[en ? 'jobTitleEn' : 'jobTitle']) + '</p>' +
+          '<p class="muted">' + esc(department[en ? 'responsibilityEn' : 'responsibilityAr']) + '</p>' +
+        '</div><div class="row"><button type="button" class="btn primary" id="dept-open-service">' + I('plus') + esc(en ? 'Open department service' : 'فتح خدمة القسم') + '</button>' +
+          '<button type="button" class="btn" id="dept-company">' + I('building') + esc(t('companyInfo')) + '</button></div>' +
+      '</div>' +
+      '<div class="grid auto">' + metricsHtml + '</div>' +
+      '<div class="acc-grid" style="margin-top:16px">' +
+        '<section class="card"><h3 class="card-h">' + I('send') + (en ? 'Department services' : 'خدمات القسم') + '</h3><ul>' + servicesHtml + '</ul>' +
+          '<p class="muted">' + esc(department[en ? 'resourceEn' : 'resourceAr']) + '</p>' +
+          '<button class="btn primary sm" id="dept-request">' + esc(t('addRequest')) + '</button>' +
+        '</section>' +
+        '<section class="card"><h3 class="card-h">' + I('bell') + esc(t('announcementsTitle')) + '</h3>' +
+          (announcementsHtml || '<p class="muted">' + (en ? 'No announcements.' : 'لا توجد إعلانات.') + '</p>') +
+          '<p class="muted">' + esc(department[en ? 'newsEn' : 'newsAr']) + '</p>' +
+        '</section>' +
+      '</div>' +
+      (department.id === 'management' ? '<section class="card" style="margin-top:16px"><h3 class="card-h">' + I('users') + (en ? 'Department summaries' : 'ملخصات الأقسام') + '</h3><div class="grid auto">' +
+        window.ABC_DATA.company.departments.filter(function (item) { return item.id !== 'management'; }).map(function (item) {
+          return '<article class="card"><b>' + esc(item[en ? 'en' : 'ar']) + '</b><p class="muted">' + esc(item[en ? 'responsibilityEn' : 'responsibilityAr']) + '</p><small>' + esc(item.group) + '</small></article>';
+        }).join('') + '</div></section>' : '');
+
+    document.getElementById('dept-open-service').addEventListener('click', function () { app.navigate(shortcutRoute); });
+    document.getElementById('dept-request').addEventListener('click', function () { app.openNewRequestModal(department.id === 'finance' ? 'expense' : (department.id === 'it' ? 'support' : 'leave')); });
+    document.getElementById('dept-company').addEventListener('click', function () { app.navigate('company'); });
+  }
+
   function renderOverview(el, app) {
     var st = window.ABC_STORE.get();
     var review = st.requests.filter(function (r) { return r.status === 'review'; }).length;
@@ -798,7 +784,7 @@ window.ABC_PAGES = (function () {
       '</div>' +
       '<div class="desk-grid">' +
         '<button type="button" class="shortcut-card" data-go="requests"><span class="shortcut-ic" style="--c:#8EC5FF">' + I('send') + '</span><span><b class="num" style="font-size:20px">' + st.requests.length + '</b><span class="muted">' + (en ? 'Employee requests (' + review + ' pending)' : 'طلبات الموظفين (' + review + ' قيد المراجعة)') + '</span></span></button>' +
-        '<button type="button" class="shortcut-card" data-go="branches"><span class="shortcut-ic" style="--c:#4ADE80">' + I('pin') + '</span><span><b class="num" style="font-size:20px">' + totalBranches + '</b><span class="muted">' + (en ? 'Sample directory entries' : 'مدخلات دليل الفروع التجريبي') + '</span></span></button>' +
+        '<button type="button" class="shortcut-card" data-go="branches"><span class="shortcut-ic" style="--c:#4ADE80">' + I('pin') + '</span><span><b class="num" style="font-size:20px">' + totalBranches + '</b><span class="muted">' + (en ? 'Fictional company locations' : 'مواقع الشركة الخيالية') + '</span></span></button>' +
         '<button type="button" class="shortcut-card" data-go="notifications"><span class="shortcut-ic" style="--c:#FFB020">' + I('bell') + '</span><span><b class="num" style="font-size:20px">' + unread + '</b><span class="muted">' + (en ? 'Unread notifications' : 'إشعارات غير مقروءة') + '</span></span></button>' +
         '<button type="button" class="shortcut-card" data-go="complaints"><span class="shortcut-ic" style="--c:#C4A7FF">' + I('inbox') + '</span><span><b class="num" style="font-size:20px">' + st.complaints.length + '</b><span class="muted">' + (en ? 'Local demo service requests' : 'طلبات خدمة تجريبية محلية') + '</span></span></button>' +
       '</div>' +
@@ -842,6 +828,7 @@ window.ABC_PAGES = (function () {
       '<div class="page-h"><div><h2>' + esc(t('companyInfo')) + '</h2><div class="sub">' + esc(t('companyIntro')) + '</div></div></div>' +
       '<div class="acc-grid">' +
         '<section class="card"><h3 class="card-h">' + I('building') + esc(t('aboutTitle')) + '</h3><p>' + esc(company.about[en ? 'en' : 'ar']) + '</p></section>' +
+        '<section class="card"><h3 class="card-h">' + I('star') + (en ? 'Mission and Vision' : 'الرسالة والرؤية') + '</h3><p><b>' + (en ? 'Mission: ' : 'الرسالة: ') + '</b>' + esc(company.mission[en ? 'en' : 'ar']) + '</p><p><b>' + (en ? 'Vision: ' : 'الرؤية: ') + '</b>' + esc(company.vision[en ? 'en' : 'ar']) + '</p></section>' +
         '<section class="card"><h3 class="card-h">' + I('phone') + esc(t('contactTitle')) + '</h3><p>' + esc(company.contact[en ? 'en' : 'ar']) + '</p><button type="button" class="btn primary sm" id="company-contact">' + esc(t('requestService')) + '</button></section>' +
         '<section class="card"><h3 class="card-h">' + I('users') + esc(t('departmentsTitle')) + '</h3><div class="stack">' +
           company.departments.map(function (department) {
@@ -886,6 +873,7 @@ window.ABC_PAGES = (function () {
       event.preventDefault();
       st.announcements.unshift({
         id: 'ANN-' + Date.now(),
+        department: 'all',
         titleAr: document.getElementById('announcement-title-ar').value.trim(),
         titleEn: document.getElementById('announcement-title-en').value.trim(),
         bodyAr: document.getElementById('announcement-body-ar').value.trim(),
@@ -910,23 +898,26 @@ window.ABC_PAGES = (function () {
   /* ======================== SUGGESTIONS ======================== */
   function renderSuggestions(el, app) {
     var st = window.ABC_STORE.get();
+    var en = st.lang === 'en';
     el.innerHTML =
       '<div class="page-h"><div><h2>' + esc(t('suggestions')) + '</h2></div></div>' +
       '<div class="acc-grid">' +
         '<form class="card" id="sug-form">' +
-          '<h3 class="card-h">' + I('bulb') + 'إرسال اقتراح جديد</h3>' +
-          '<div class="field"><label>عنوان الاقتراح</label><input id="sug-title" required placeholder="مثال: تحسين سرعة البحث في الفروع"></div>' +
-          '<div class="field"><label>القسم</label><select id="sug-cat"><option>تجربة المستخدم</option><option>الموارد البشرية</option><option>خدمة العملاء</option><option>البنية التحتية (IT)</option></select></div>' +
-          '<div class="field"><label>التفاصيل</label><textarea id="sug-desc" placeholder="اشرح فكرتك بإيجاز…"></textarea></div>' +
-          '<button type="submit" class="btn primary block">إرسال الاقتراح</button>' +
+          '<h3 class="card-h">' + I('bulb') + (en ? 'Submit a demo suggestion' : 'إرسال اقتراح تجريبي') + '</h3>' +
+          '<div class="field"><label>' + (en ? 'Title' : 'العنوان') + '</label><input id="sug-title" required placeholder="' + (en ? 'Example: improve portal navigation' : 'مثال: تحسين التنقل في البوابة') + '"></div>' +
+          '<div class="field"><label>' + (en ? 'Department' : 'القسم') + '</label><select id="sug-cat">' +
+            (en ? '<option>Employee experience</option><option>HR</option><option>Customer service</option><option>Infrastructure (IT)</option>' : '<option>تجربة الموظف</option><option>الموارد البشرية</option><option>خدمة العملاء</option><option>البنية التحتية (IT)</option>') +
+          '</select></div>' +
+          '<div class="field"><label>' + (en ? 'Details (demo only)' : 'التفاصيل (تجريبي فقط)') + '</label><textarea id="sug-desc" placeholder="' + (en ? 'Briefly describe your idea…' : 'اشرح فكرتك بإيجاز…') + '"></textarea></div>' +
+          '<button type="submit" class="btn primary block">' + (en ? 'Save suggestion' : 'حفظ الاقتراح') + '</button>' +
         '</form>' +
         '<div class="card">' +
-          '<h3 class="card-h">' + I('fileText') + 'اقتراحاتي السابقة</h3>' +
+          '<h3 class="card-h">' + I('fileText') + (en ? 'My previous suggestions' : 'اقتراحاتي السابقة') + '</h3>' +
           '<div class="stack">' +
             st.suggestions.map(function (s) {
               return '<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line-2)">' +
-                '<div><b>' + esc(s.title) + '</b><div class="muted" style="font-size:12px">' + esc(s.category) + ' · <span class="num">' + esc(s.date) + '</span></div></div>' +
-                '<span class="pill info">' + esc(s.status) + '</span>' +
+                '<div><b>' + esc(en ? (s.titleEn || s.title) : s.title) + '</b><div class="muted" style="font-size:12px">' + esc(en ? (s.categoryEn || s.category) : s.category) + ' · <span class="num">' + esc(s.date) + '</span></div></div>' +
+                '<span class="pill info">' + esc(en ? (s.statusEn || s.status) : s.status) + '</span>' +
               '</div>';
             }).join('') +
           '</div>' +
@@ -938,12 +929,16 @@ window.ABC_PAGES = (function () {
       st.suggestions.unshift({
         id: 'SG-' + (st.suggestions.length + 13),
         title: document.getElementById('sug-title').value.trim(),
+        titleEn: document.getElementById('sug-title').value.trim(),
         category: document.getElementById('sug-cat').value,
-        status: 'قيد الدراسة',
+        categoryEn: document.getElementById('sug-cat').value,
+        status: 'قيد الدراسة التجريبية',
+        statusEn: 'Demo review',
+        description: document.getElementById('sug-desc').value.trim(),
         date: window.ABC_STORE.formatNow().split(' ')[0]
       });
       window.ABC_STORE.save();
-      app.toast('تم إرسال اقتراحك بنجاح', 'ok');
+      app.toast(en ? 'Demo suggestion saved.' : 'تم حفظ الاقتراح التجريبي.', 'ok');
       renderSuggestions(el, app);
     });
   }
@@ -988,6 +983,7 @@ window.ABC_PAGES = (function () {
 
   function renderComplaints(el, app) {
     var st = window.ABC_STORE.get();
+    var en = st.lang === 'en';
     el.innerHTML =
       '<div class="page-h"><div><h2>' + esc(t('complaints')) + '</h2><div class="sub">' + esc(t('demoNotice')) + '</div></div>' +
         '<button type="button" class="btn primary" id="cmp-new">' + I('plus') + esc(t('csNew')) + '</button>' +
@@ -996,10 +992,10 @@ window.ABC_PAGES = (function () {
         '<thead><tr><th>' + (st.lang === 'en' ? 'Reference' : 'الرقم المرجعي') + '</th><th>' + (st.lang === 'en' ? 'Customer' : 'العميل') + '</th><th>' + (st.lang === 'en' ? 'Branch' : 'الفرع') + '</th><th>' + (st.lang === 'en' ? 'Request' : 'الطلب') + '</th><th>' + (st.lang === 'en' ? 'Status' : 'الحالة') + '</th><th>' + (st.lang === 'en' ? 'Date' : 'التاريخ') + '</th></tr></thead>' +
         '<tbody>' +
           st.complaints.map(function (c) {
-            var status = c.status === 'تم الحل' ? (st.lang === 'en' ? 'Resolved' : c.status) :
-              (c.status === 'قيد المتابعة' ? (st.lang === 'en' ? 'In progress' : c.status) : c.status);
-            return '<tr><td class="num"><b>' + esc(c.id) + '</b></td><td>' + esc(c.customer) + '</td><td>' + esc(c.branch) + '</td><td>' + esc(c.topic) + '</td>' +
-              '<td><span class="pill ' + (c.status === 'تم الحل' ? 'ok' : 'warn') + '">' + esc(status) + '</span></td>' +
+            var status = en ? (c.statusEn || c.status) : c.status;
+            var topic = en ? (c.topicEn || c.topic) : c.topic;
+            return '<tr><td class="num"><b>' + esc(c.id) + '</b></td><td>' + esc(c.customer) + '</td><td>' + esc(c.branch) + '</td><td>' + esc(topic) + '</td>' +
+              '<td><span class="pill ' + ((c.status === 'تم الحل' || c.statusEn === 'Demo resolved') ? 'ok' : 'warn') + '">' + esc(status) + '</span></td>' +
               '<td class="num">' + esc(c.date) + '</td></tr>';
           }).join('') +
         '</tbody>' +
@@ -1009,37 +1005,39 @@ window.ABC_PAGES = (function () {
 
   /* ======================== INTERVIEWS & EVALUATIONS ======================== */
   function renderInterviews(el, app) {
+    var en = window.ABC_STORE.get().lang === 'en';
     el.innerHTML =
       '<div class="page-h"><div><h2>' + esc(t('interviews')) + '</h2></div></div>' +
       '<div class="desk-grid">' +
         window.ABC_DATA.interviews.map(function (it) {
           return '<div class="card stack">' +
-            '<div class="row between"><span class="pill info">' + esc(it.status) + '</span><small class="muted">' + esc(it.type) + '</small></div>' +
-            '<h3 style="margin:4px 0">' + esc(it.role) + '</h3>' +
+            '<div class="row between"><span class="pill info">' + esc(en ? (it.statusEn || it.status) : it.status) + '</span><small class="muted">' + esc(en ? (it.typeEn || it.type) : it.type) + '</small></div>' +
+            '<h3 style="margin:4px 0">' + esc(en ? (it.roleEn || it.role) : it.role) + '</h3>' +
             '<div class="muted" style="font-size:13px">' + esc(it.branch) + '</div>' +
-            '<div class="muted" style="font-size:12px">آخر ميعاد للتقديم: <b class="num">' + esc(it.deadline) + '</b></div>' +
-            '<button class="btn primary sm" data-apply="' + esc(it.role) + '">تقديم طلب مقابلة</button>' +
+            '<div class="muted" style="font-size:12px">' + (en ? 'Demo date: ' : 'تاريخ توضيحي: ') + '<b class="num">' + esc(it.deadline) + '</b></div>' +
+            '<button class="btn primary sm" data-apply="' + esc(en ? (it.roleEn || it.role) : it.role) + '">' + (en ? 'Register demo interest' : 'تسجيل اهتمام تجريبي') + '</button>' +
           '</div>';
         }).join('') +
       '</div>';
     el.querySelectorAll('[data-apply]').forEach(function (b) {
-      b.addEventListener('click', function () { app.toast('تم إرسال طلب التقديم على وظيفة: ' + b.getAttribute('data-apply'), 'ok'); });
+      b.addEventListener('click', function () { app.toast((en ? 'Demo interest saved for: ' : 'تم حفظ الاهتمام التجريبي بـ: ') + b.getAttribute('data-apply'), 'ok'); });
     });
   }
 
   function renderEvaluations(el) {
+    var en = window.ABC_STORE.get().lang === 'en';
     el.innerHTML =
       '<div class="page-h"><div><h2>' + esc(t('evaluations')) + '</h2></div></div>' +
       '<div class="acc-grid">' +
         window.ABC_DATA.evaluations.map(function (ev) {
           return '<div class="card">' +
             '<div class="row between" style="margin-bottom:12px">' +
-              '<div><h3 style="margin:0">' + esc(ev.month) + '</h3><small class="muted">' + esc(ev.status) + '</small></div>' +
-              '<div style="text-align:center"><b class="num" style="font-size:28px;color:var(--link)">' + ev.total + '%</b><div class="pill ok">' + esc(ev.grade) + '</div></div>' +
+              '<div><h3 style="margin:0">' + esc(en ? (ev.monthEn || ev.month) : ev.month) + '</h3><small class="muted">' + esc(en ? (ev.statusEn || ev.status) : ev.status) + '</small></div>' +
+              '<div style="text-align:center"><b class="num" style="font-size:28px;color:var(--link)">' + ev.total + '%</b><div class="pill ok">' + esc(en ? (ev.gradeEn || ev.grade) : ev.grade) + '</div></div>' +
             '</div>' +
             '<div class="stack" style="gap:10px">' +
               ev.items.map(function (x) {
-                return '<div><div class="row between" style="font-size:13px;margin-bottom:4px"><span>' + esc(x.name) + '</span><b class="num">' + x.score + '%</b></div><div class="prog"><i style="width:' + x.score + '%"></i></div></div>';
+                return '<div><div class="row between" style="font-size:13px;margin-bottom:4px"><span>' + esc(en ? (x.nameEn || x.name) : x.name) + '</span><b class="num">' + x.score + '%</b></div><div class="prog"><i style="width:' + x.score + '%"></i></div></div>';
               }).join('') +
             '</div>' +
           '</div>';
@@ -1055,6 +1053,7 @@ window.ABC_PAGES = (function () {
     renderNotifications: renderNotifications,
     renderBranches: renderBranches,
     renderOverview: renderOverview,
+    renderDepartment: renderDepartment,
     renderCompany: renderCompany,
     renderAnnouncements: renderAnnouncements,
     renderSuggestions: renderSuggestions,

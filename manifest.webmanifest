@@ -1,7 +1,7 @@
 {
   "name": "ABC Company Portal",
   "short_name": "ABC Company",
-  "description": "ABC Company employee services and company information",
+  "description": "Fictional ABC Company lab portal with browser-only demo department dashboards",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F4F7FB",
