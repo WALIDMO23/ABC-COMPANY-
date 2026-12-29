@@ -26,13 +26,12 @@ window.ABC_STORE = (function () {
       messages: clone(d.messages),
       complaints: clone(d.complaints),
       suggestions: clone(d.suggestions),
+      announcements: clone(d.announcements),
       customLists: [],
       openTabs: [
+        { id: 'overview', title: 'الرئيسية', icon: 'home', pinned: false },
         { id: 'requests', title: 'طلباتي', icon: 'send', pinned: false },
-        { id: 'request:HR-1139', title: 'HR-1139 · إجازة', icon: 'fileText', pinned: false },
-        { id: 'overview', title: 'نظرة عامة', icon: 'home', pinned: false },
-        { id: 'branches', title: 'فروعنا', icon: 'pin', pinned: false },
-        { id: 'notifications', title: 'الإشعارات', icon: 'bell', pinned: false }
+        { id: 'branches', title: 'الفروع والمواقع', icon: 'pin', pinned: false }
       ],
       kpiCollapsed: false,
       notifPrefs: { hr: true, system: true, emailDigest: false, browserToast: true },
@@ -55,6 +54,8 @@ window.ABC_STORE = (function () {
     } catch (e) {}
     return makeInitialState();
   })();
+
+  if (!Array.isArray(state.announcements)) state.announcements = clone(window.ABC_DATA.announcements);
 
   function save() {
     try {

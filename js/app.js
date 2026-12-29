@@ -10,13 +10,12 @@
   var popRoot = document.getElementById('popover-root');
   var toastRoot = document.getElementById('toasts');
 
-  var currentRoute = 'requests';
-  var historyStack = ['requests'];
+  var currentRoute = 'overview';
+  var historyStack = ['overview'];
   var historyIdx = 0;
   var sbCollapsed = false;
   var sbMobileOpen = false;
-  var openGroups = { home: true, cs: true, hr: true };
-  var openSubs = { csReq: true, csCmp: true, hrReq: true, hrEval: true };
+  var openGroups = { home: true, employee: true, customer: true, company: true, management: true };
   var activePop = null;
 
   function pageMeta(route) {
@@ -27,7 +26,9 @@
     }
     var map = {
       overview: { title: P.t('overview'), icon: 'home' },
+      company: { title: P.t('companyInfo'), icon: 'building' },
       branches: { title: P.t('branches'), icon: 'pin' },
+      announcements: { title: P.t('announcements'), icon: 'bell' },
       notifications: { title: P.t('notifications'), icon: 'bell' },
       suggestions: { title: P.t('suggestions'), icon: 'bulb' },
       'cs-new': { title: P.t('csNew'), icon: 'plus' },
@@ -227,7 +228,7 @@
   function navigate(route, skipHistory) {
     closePop();
     sbMobileOpen = false;
-    currentRoute = route || 'requests';
+    currentRoute = route || 'overview';
     if (S.get().loggedIn) {
       var meta = pageMeta(currentRoute);
       S.openTab({ id: currentRoute, title: meta.title, icon: meta.icon });
@@ -306,46 +307,39 @@
             '</div>' +
           '</div>' +
           '<div class="search">' + I('search') + '<input id="global-search" placeholder="' + esc(P.t('searchAll')) + '"></div>' +
-          '<nav class="nav">' +
+          '<nav class="nav" aria-label="' + esc(P.t('home')) + '">' +
             '<div class="group ' + (openGroups.home ? 'open' : '') + '">' +
               '<div class="group-h" data-grp="home">' + I('home') + '<span>' + esc(P.t('home')) + '</span>' + I('chev', 'chev') + '</div>' +
+              '<div class="items">' + navItem('overview', P.t('companyHome'), 'home') + '</div>' +
+            '</div>' +
+            '<div class="group ' + (openGroups.employee ? 'open' : '') + '">' +
+              '<div class="group-h" data-grp="employee">' + I('users') + '<span>' + esc(P.t('employeePortal')) + '</span>' + I('chev', 'chev') + '</div>' +
               '<div class="items">' +
-                navItem('overview', P.t('overview'), 'home') +
-                navItem('branches', P.t('branches'), 'pin') +
-                navItem('notifications', P.t('notifications'), 'bell', unreadN || '') +
+                navItem('requests', P.t('myRequests'), 'send') +
+                navItem('interviews', P.t('interviews'), 'calendar') +
+                navItem('evaluations', P.t('evaluations'), 'star') +
                 navItem('suggestions', P.t('suggestions'), 'bulb') +
+                navItem('notifications', P.t('notifications'), 'bell', unreadN || '') +
+                navItem('account', P.t('account'), 'user') +
               '</div>' +
             '</div>' +
-
-            '<div class="nav-kind k-feature open"><span>' + esc(P.t('features')) + '</span>' + I('chev', 'chev') + '</div>' +
-            '<div class="group feature ' + (openGroups.cs ? 'open' : '') + '">' +
-              '<div class="group-h" data-grp="cs">' + I('reply') + '<span>' + esc(P.t('cs')) + '</span>' + I('chev', 'chev') + '</div>' +
+            '<div class="group ' + (openGroups.customer ? 'open' : '') + '">' +
+              '<div class="group-h" data-grp="customer">' + I('reply') + '<span>' + esc(P.t('customerService')) + '</span>' + I('chev', 'chev') + '</div>' +
               '<div class="items">' +
-                '<div class="nav-sub ' + (openSubs.csReq ? 'open' : '') + '" style="--sub:#FDA4AF">' +
-                  '<div class="nav-sub-h" data-sub="csReq">' + I('inbox') + '<span>' + esc(P.t('csRequests')) + '</span>' + I('chevDown', 'chev') + '</div>' +
-                  navItem('cs-new', P.t('csNew'), 'plus') +
-                '</div>' +
-                '<div class="nav-sub ' + (openSubs.csCmp ? 'open' : '') + '" style="--sub:#A5B4FC">' +
-                  '<div class="nav-sub-h" data-sub="csCmp">' + I('reply') + '<span>' + esc(P.t('csComplaints')) + '</span>' + I('chevDown', 'chev') + '</div>' +
-                  navItem('complaints', P.t('complaints'), 'alert') +
-                '</div>' +
+                navItem('cs-new', P.t('csNew'), 'plus') +
+                navItem('complaints', P.t('complaints'), 'inbox') +
               '</div>' +
             '</div>' +
-
-            '<div class="nav-kind open"><span>' + esc(P.t('departments')) + '</span>' + I('chev', 'chev') + '</div>' +
-            '<div class="group ' + (openGroups.hr ? 'open' : '') + '">' +
-              '<div class="group-h" data-grp="hr">' + I('hr') + '<span>' + esc(P.t('hr')) + '</span>' + I('chev', 'chev') + '</div>' +
+            '<div class="group ' + (openGroups.company ? 'open' : '') + '">' +
+              '<div class="group-h" data-grp="company">' + I('building') + '<span>' + esc(P.t('companySection')) + '</span>' + I('chev', 'chev') + '</div>' +
               '<div class="items">' +
-                '<div class="nav-sub ' + (openSubs.hrReq ? 'open' : '') + '" style="--sub:#FFB020">' +
-                  '<div class="nav-sub-h" data-sub="hrReq">' + I('send') + '<span>' + esc(P.t('hrRequests')) + '</span>' + I('chevDown', 'chev') + '</div>' +
-                  navItem('requests', P.t('myRequests'), 'send') +
-                  navItem('interviews', P.t('interviews'), 'calendar') +
-                '</div>' +
-                '<div class="nav-sub ' + (openSubs.hrEval ? 'open' : '') + '" style="--sub:#C4A7FF">' +
-                  '<div class="nav-sub-h" data-sub="hrEval">' + I('star') + '<span>' + esc(P.t('evaluationsGroup')) + '</span>' + I('chevDown', 'chev') + '</div>' +
-                  navItem('evaluations', P.t('evaluations'), 'star') +
-                '</div>' +
+                navItem('company', P.t('companyInfo'), 'building') +
+                navItem('branches', P.t('branches'), 'pin') +
               '</div>' +
+            '</div>' +
+            '<div class="group ' + (openGroups.management ? 'open' : '') + '">' +
+              '<div class="group-h" data-grp="management">' + I('settings') + '<span>' + esc(P.t('management')) + '</span>' + I('chev', 'chev') + '</div>' +
+              '<div class="items">' + navItem('announcements', P.t('announcements'), 'bell') + '</div>' +
             '</div>' +
           '</nav>' +
 
@@ -376,6 +370,7 @@
             '<button type="button" class="btn icon ghost" id="top-theme" title="' + esc(P.t('appearance')) + '">' + I('palette') + '</button>' +
           '</header>' +
 
+          '<div class="demo-banner" role="status">' + I('info') + '<span>' + esc(P.t('demoNotice')) + '</span></div>' +
           '<div class="tabsbar desktop-only">' +
             '<div class="tabs-wrap">' +
               '<div class="tabs-scroll">' + tabsHtml + '</div>' +
@@ -408,12 +403,6 @@
       el.addEventListener('click', function () {
         var k = el.getAttribute('data-grp'); openGroups[k] = !openGroups[k];
         el.parentElement.classList.toggle('open', openGroups[k]);
-      });
-    });
-    root.querySelectorAll('[data-sub]').forEach(function (el) {
-      el.addEventListener('click', function () {
-        var k = el.getAttribute('data-sub'); openSubs[k] = !openSubs[k];
-        el.parentElement.classList.toggle('open', openSubs[k]);
       });
     });
     document.getElementById('sb-toggle').addEventListener('click', function () {
@@ -478,7 +467,7 @@
         S.closeTab(id);
         if (currentRoute === id) {
           var next = S.get().openTabs[0];
-          navigate(next ? next.id : 'requests');
+          navigate(next ? next.id : 'overview');
         } else {
           renderShell();
         }
@@ -487,13 +476,15 @@
     var ca = document.getElementById('tabs-close-all');
     if (ca) ca.addEventListener('click', function () {
       S.closeAllTabs();
-      navigate('requests');
+      navigate('overview');
     });
 
     // Render active page
     var content = document.getElementById('page-content');
     if (currentRoute.indexOf('request:') === 0) P.renderRequestDetail(content, appApi, currentRoute.split(':')[1]);
     else if (currentRoute === 'overview') P.renderOverview(content, appApi);
+    else if (currentRoute === 'company') P.renderCompany(content, appApi);
+    else if (currentRoute === 'announcements') P.renderAnnouncements(content, appApi);
     else if (currentRoute === 'branches') P.renderBranches(content, appApi);
     else if (currentRoute === 'notifications') P.renderNotifications(content, appApi);
     else if (currentRoute === 'account') P.renderAccount(content, appApi);

@@ -6,8 +6,52 @@ window.ABC_DATA = {
     tagline: 'Excellence in Every Step.',
     orgAr: 'بوابة ABC Company الداخلية',
     orgEn: 'ABC Company Internal Portal',
-    domainHint: 'portal.abc-company.local'
+    domainHint: 'portal.abc.local'
   },
+
+  company: {
+    about: {
+      ar: 'ABC Company تجمع بين فرق متخصصة وخدمات عملية لدعم الموظفين والعملاء في مواقع الشركة.',
+      en: 'ABC Company brings specialized teams and practical services together to support employees and customers across its locations.'
+    },
+    contact: {
+      ar: 'أضف رقم الهاتف والبريد المعتمدين قبل نشر الموقع.',
+      en: 'Add the approved phone number and email before publishing the site.'
+    },
+    departments: [
+      { ar: 'الموارد البشرية', en: 'Human Resources', responsibilityAr: 'خدمات الموظفين والتوظيف والسياسات الداخلية.', responsibilityEn: 'Employee services, recruitment, and internal policies.' },
+      { ar: 'المبيعات', en: 'Sales', responsibilityAr: 'استفسارات العملاء ومتابعة فرص البيع.', responsibilityEn: 'Customer inquiries and sales follow-up.' },
+      { ar: 'المالية', en: 'Finance', responsibilityAr: 'الفواتير والمدفوعات والدعم المالي.', responsibilityEn: 'Invoices, payments, and financial support.' },
+      { ar: 'التطوير', en: 'Development', responsibilityAr: 'الموقع والتطبيقات وطلبات التحسين.', responsibilityEn: 'The website, applications, and improvement requests.' },
+      { ar: 'تقنية المعلومات', en: 'IT', responsibilityAr: 'الحسابات والأجهزة والبرامج والدعم التقني.', responsibilityEn: 'Accounts, devices, software, and technical support.' },
+      { ar: 'الإدارة', en: 'Management', responsibilityAr: 'التنسيق العام والإعلانات المؤسسية.', responsibilityEn: 'Company-wide coordination and announcements.' }
+    ],
+    locations: [
+      { ar: 'المقر الرئيسي', en: 'Headquarters (HQ)' },
+      { ar: 'الفرع الأول', en: 'Branch 1 (BR1)' },
+      { ar: 'الفرع الثاني', en: 'Branch 2 (BR2)' },
+      { ar: 'المستودع', en: 'Warehouse' }
+    ]
+  },
+
+  announcements: [
+    {
+      id: 'ANN-1',
+      titleAr: 'مرحباً بكم في بوابة ABC Company',
+      titleEn: 'Welcome to the ABC Company portal',
+      bodyAr: 'تجمع هذه البوابة معلومات الشركة وخدمات الموظفين الأساسية في مكان واحد.',
+      bodyEn: 'This portal brings company information and essential employee services together.',
+      date: '2026-12-29'
+    },
+    {
+      id: 'ANN-2',
+      titleAr: 'تحديث بيانات الاتصال',
+      titleEn: 'Contact details update',
+      bodyAr: 'يرجى اعتماد بيانات الاتصال الرسمية قبل إتاحتها للمستخدمين.',
+      bodyEn: 'Please confirm official contact details before making them available to users.',
+      date: '2026-12-29'
+    }
+  ],
 
   defaultUser: {
     name: 'أحمد محمود إبراهيم',
@@ -35,30 +79,53 @@ window.ABC_DATA = {
 
   i18n: {
     ar: {
-      home: 'الرئيسية', overview: 'نظرة عامة', branches: 'فروعنا', notifications: 'الإشعارات',
-      suggestions: 'اقتراح تحسين', features: 'FEATURES', cs: 'خدمة العملاء',
-      csRequests: 'الطلبات', csNew: 'تسجيل طلب عميل', csComplaints: 'الشكاوى والعملاء',
-      complaints: 'الشكاوى', departments: 'الأقسام', hr: 'الموارد البشرية',
+      home: 'الرئيسية', overview: 'الرئيسية', companyHome: 'الرئيسية', companyInfo: 'عن الشركة',
+      branches: 'الفروع والمواقع', notifications: 'الإشعارات', management: 'الإدارة',
+      announcements: 'الإعلانات', employeePortal: 'بوابة الموظف', customerService: 'خدمة العملاء',
+      companySection: 'معلومات الشركة', demoNotice: 'نسخة تجريبية: البيانات محفوظة في هذا المتصفح فقط وليست مصادقة أو بيانات مشتركة.',
+      demoOnly: 'تجريبي فقط', features: 'الخدمات',
+      aboutTitle: 'عن ABC Company', departmentsTitle: 'الأقسام والمسؤوليات',
+      locationsTitle: 'المقرات والمواقع', contactTitle: 'التواصل',
+      announcementsTitle: 'إعلانات الشركة', announcementsNote: 'هذه الإعلانات تجريبية ومحفوظة في هذا المتصفح فقط.',
+      announcementTitleAr: 'عنوان الإعلان بالعربية', announcementTitleEn: 'عنوان الإعلان بالإنجليزية',
+      announcementBodyAr: 'نص الإعلان بالعربية', announcementBodyEn: 'نص الإعلان بالإنجليزية',
+      addAnnouncement: 'إضافة إعلان تجريبي', removeAnnouncement: 'حذف',
+      requestService: 'إرسال استفسار أو طلب', viewBranches: 'عرض المواقع والفروع',
+      companyIntro: 'معلومات الشركة والخدمات الداخلية في مكان واحد.',
+      suggestions: 'اقتراحات الموظفين', cs: 'خدمة العملاء',
+      csRequests: 'الطلبات', csNew: 'تسجيل استفسار أو طلب', csComplaints: 'الاستفسارات والشكاوى',
+      complaints: 'الاستفسارات والشكاوى', departments: 'الأقسام', hr: 'الموارد البشرية',
       hrRequests: 'الطلبات', myRequests: 'طلباتي', interviews: 'المقابلات الوظيفية',
       evaluationsGroup: 'التقييمات', evaluations: 'تقييماتي الشهرية',
       addList: 'إضافة قائمة', searchAll: 'بحث عام…', logout: 'تسجيل الخروج',
       closeAll: 'إغلاق الكل', account: 'حسابي', appearance: 'المظهر', messages: 'الرسائل',
       addRequest: 'إضافة طلب', back: 'السابق', next: 'التالي',
-      welcomeBack: 'أهلاً بعودتك', loginSub: 'سجّل الدخول للمتابعة إلى البوابة',
+      welcomeBack: 'أهلاً بعودتك', loginSub: 'دخول تجريبي إلى بوابة ABC Company',
       loginUser: 'اسم الدخول (أو كود الموظف)', loginPass: 'كلمة المرور',
       rememberMe: 'تذكرني على هذا الجهاز', forgotPass: 'نسيت كلمة المرور؟', signIn: 'دخول'
     },
     en: {
-      home: 'Home', overview: 'Overview', branches: 'Branches', notifications: 'Notifications',
-      suggestions: 'Improvement Idea', features: 'FEATURES', cs: 'Customer Service',
-      csRequests: 'Requests', csNew: 'New Customer Request', csComplaints: 'Complaints & Clients',
+      home: 'Home', overview: 'Company Home', companyHome: 'Company Home', companyInfo: 'About the Company',
+      branches: 'Branches and Locations', notifications: 'Notifications', management: 'Management',
+      announcements: 'Announcements', employeePortal: 'Employee Portal', customerService: 'Customer Service',
+      companySection: 'Company Information', demoNotice: 'Demo only: data stays in this browser and is not secure or shared.',
+      demoOnly: 'Demo only', features: 'Services', cs: 'Customer Service',
+      aboutTitle: 'About ABC Company', departmentsTitle: 'Departments and Responsibilities',
+      locationsTitle: 'Company Locations', contactTitle: 'Contact',
+      announcementsTitle: 'Company Announcements', announcementsNote: 'These demo announcements are stored in this browser only.',
+      announcementTitleAr: 'Announcement title in Arabic', announcementTitleEn: 'Announcement title in English',
+      announcementBodyAr: 'Announcement text in Arabic', announcementBodyEn: 'Announcement text in English',
+      addAnnouncement: 'Add Demo Announcement', removeAnnouncement: 'Remove',
+      requestService: 'Send an Inquiry or Request', viewBranches: 'View Locations and Branches',
+      companyIntro: 'Company information and employee services in one place.', cs: 'Customer Service',
+      csRequests: 'Requests', csNew: 'Submit an Inquiry or Request', csComplaints: 'Inquiries and Complaints',
       complaints: 'Complaints', departments: 'Departments', hr: 'Human Resources',
       hrRequests: 'Requests', myRequests: 'My Requests', interviews: 'Job Interviews',
       evaluationsGroup: 'Evaluations', evaluations: 'Monthly Evaluations',
       addList: 'Add List', searchAll: 'Global search…', logout: 'Sign Out',
       closeAll: 'Close All', account: 'My Account', appearance: 'Appearance', messages: 'Messages',
       addRequest: 'New Request', back: 'Back', next: 'Forward',
-      welcomeBack: 'Welcome back', loginSub: 'Sign in to continue to the portal',
+      welcomeBack: 'Welcome back', loginSub: 'Demo access to the ABC Company portal',
       loginUser: 'Username (or employee code)', loginPass: 'Password',
       rememberMe: 'Remember me on this device', forgotPass: 'Forgot password?', signIn: 'Sign In'
     }

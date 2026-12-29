@@ -14,6 +14,8 @@ window.ABC_ICONS = (function () {
     plus: '<path d="M12 5v14M5 12h14"/>',
     alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h0"/>',
     hr: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.3"/><path d="M5.8 16.5a3.4 3.4 0 016.4 0M14 10h4M14 13.5h3"/>',
+    building: '<path d="M4 20V5a1 1 0 011-1h9a1 1 0 011 1v15M15 9h4a1 1 0 011 1v10M8 8h3M8 12h3M8 16h3M17 13h1M17 16h1M2 20h20"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h0"/>',
     send: '<path d="M20 4L3 11l7 2.5L12.5 21z"/><path d="M20 4l-10 9.5"/>',
     calendar: '<rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M8 3v4M16 3v4"/>',
     star: '<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4L12 16.3 7.2 19l1-5.4-4-3.8L9.6 9z"/>',
