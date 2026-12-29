@@ -320,6 +320,9 @@ window.ABC_PAGES = (function () {
   /* ======================== MY ACCOUNT ======================== */
   function renderAccount(el, app) {
     var st = window.ABC_STORE.get();
+    var en = st.lang === 'en';
+    var branchScope = st.user.branchScope || '—';
+    if (en && branchScope === 'الدقهلية (الفرع الرئيسي)') branchScope = 'Dakahlia (Main Branch)';
     var mode = window.ABC_THEME.getMode();
     var curTheme = window.ABC_THEME.getTheme(mode);
     var themes = window.ABC_THEME.list[mode];
@@ -329,15 +332,16 @@ window.ABC_PAGES = (function () {
       return '<button type="button" class="theme-row ' + (th.id === curTheme ? 'active' : '') + '" data-pick-theme="' + esc(th.id) + '">' +
         '<span class="theme-swatch">' + sw + '</span>' +
         '<span class="t-name">' + esc(th.name) + '</span>' +
-        (th.tag ? '<span class="t-tag">' + esc(th.tag) + '</span>' : '') +
+        (th.tag ? '<span class="t-tag">' + esc(en && th.tag === 'أساسي' ? 'Default' : th.tag) + '</span>' : '') +
         (th.id === curTheme ? I('check') : '') +
       '</button>';
     }).join('');
 
     var sigsHtml = st.signatures.map(function (sig) {
+      var label = en ? sig.label.replace(/^توقيع /, 'Signature ').replace('توقيع مخصص', 'Custom signature') : sig.label;
       return '<button type="button" class="sig-card ' + (sig.id === st.activeSignatureId ? 'active' : '') + '" data-pick-sig="' + esc(sig.id) + '">' +
-        '<img src="' + sig.dataUrl + '" alt="' + esc(sig.label) + '">' +
-        '<span>' + (sig.id === st.activeSignatureId ? 'المطبوع على الطلبات' : esc(sig.label)) + '</span>' +
+        '<img src="' + sig.dataUrl + '" alt="' + esc(label) + '">' +
+        '<span>' + (sig.id === st.activeSignatureId ? (en ? 'Printed on requests' : 'المطبوع على الطلبات') : esc(label)) + '</span>' +
       '</button>';
     }).join('');
 
@@ -345,71 +349,71 @@ window.ABC_PAGES = (function () {
       '<div class="page-h"><div><h2>' + esc(t('account')) + '</h2></div></div>' +
       '<div class="acc-grid">' +
         '<div class="card">' +
-          '<h3 class="card-h">' + I('users') + 'حسابي</h3>' +
+          '<h3 class="card-h">' + I('users') + (en ? 'Profile' : 'حسابي') + '</h3>' +
           '<div class="stack" style="gap:12px">' +
-            '<div><div class="muted" style="font-size:12px">الاسم</div><b>' + esc(st.user.name) + '</b></div>' +
-            '<div><div class="muted" style="font-size:12px">اسم المستخدم</div><b class="num">' + esc(st.user.username) + '</b></div>' +
-            '<div><div class="muted" style="font-size:12px">الدور</div><b>' + esc(st.user.role) + '</b></div>' +
-            '<div><div class="muted" style="font-size:12px">نطاق الفروع</div><b>' + esc(st.user.branchScope || '—') + '</b></div>' +
+            '<div><div class="muted" style="font-size:12px">' + (en ? 'Name' : 'الاسم') + '</div><b>' + esc(en ? (st.user.nameEn || st.user.name) : st.user.name) + '</b></div>' +
+            '<div><div class="muted" style="font-size:12px">' + (en ? 'Username' : 'اسم المستخدم') + '</div><b class="num">' + esc(st.user.username) + '</b></div>' +
+            '<div><div class="muted" style="font-size:12px">' + (en ? 'Role' : 'الدور') + '</div><b>' + esc(en ? (st.user.roleEn || st.user.role) : st.user.role) + '</b></div>' +
+            '<div><div class="muted" style="font-size:12px">' + (en ? 'Branch scope' : 'نطاق الفروع') + '</div><b>' + esc(en ? (st.user.branchScopeEn || branchScope) : branchScope) + '</b></div>' +
           '</div>' +
         '</div>' +
 
         '<form class="card" id="acc-pwd-form">' +
-          '<h3 class="card-h">' + I('key') + 'تغيير كلمة المرور</h3>' +
-          '<div class="field"><label>كلمة المرور الحالية</label><input type="password" id="pwd-cur" required></div>' +
-          '<div class="field"><label>الجديدة (+4 أحرف للتجربة)</label><input type="password" id="pwd-new" required></div>' +
-          '<div class="field"><label>تأكيد الجديدة</label><input type="password" id="pwd-conf" required></div>' +
-          '<button type="submit" class="btn primary block">حفظ</button>' +
+          '<h3 class="card-h">' + I('key') + (en ? 'Change Password (Demo)' : 'تغيير كلمة المرور (تجريبي)') + '</h3>' +
+          '<div class="field"><label>' + (en ? 'Current password' : 'كلمة المرور الحالية') + '</label><input type="password" id="pwd-cur" required></div>' +
+          '<div class="field"><label>' + (en ? 'New password (4+ characters)' : 'الجديدة (4 أحرف على الأقل)') + '</label><input type="password" id="pwd-new" required></div>' +
+          '<div class="field"><label>' + (en ? 'Confirm new password' : 'تأكيد الجديدة') + '</label><input type="password" id="pwd-conf" required></div>' +
+          '<button type="submit" class="btn primary block">' + (en ? 'Save' : 'حفظ') + '</button>' +
         '</form>' +
 
         '<div class="card">' +
-          '<h3 class="card-h">' + I('globe') + 'اللغة</h3>' +
+          '<h3 class="card-h">' + I('globe') + (en ? 'Language' : 'اللغة') + '</h3>' +
           '<div class="seg" style="margin-bottom:10px">' +
             '<button type="button" data-lang="ar" class="' + (st.lang === 'ar' ? 'active' : '') + '">العربية</button>' +
             '<button type="button" data-lang="en" class="' + (st.lang === 'en' ? 'active' : '') + '">English</button>' +
           '</div>' +
-          '<div class="muted" style="font-size:12px">اختيارك يُحفظ على حسابك ويتحوّل اتجاه البوابة فوراً بين RTL و LTR.</div>' +
+          '<div class="muted" style="font-size:12px">' + (en ? 'The choice is saved in this browser; the layout switches between LTR and RTL.' : 'يُحفظ اختيارك في هذا المتصفح ويتحوّل اتجاه البوابة بين RTL و LTR.') + '</div>' +
         '</div>' +
 
         '<div class="card">' +
-          '<h3 class="card-h">' + I('palette') + 'المظهر والألوان</h3>' +
+          '<h3 class="card-h">' + I('palette') + (en ? 'Appearance' : 'المظهر والألوان') + '</h3>' +
           '<div class="seg">' +
-            '<button type="button" data-mode="light" class="' + (mode === 'light' ? 'active' : '') + '">' + I('sun') + 'فاتح</button>' +
-            '<button type="button" data-mode="dark" class="' + (mode === 'dark' ? 'active' : '') + '">' + I('moon') + 'داكن</button>' +
+            '<button type="button" data-mode="light" class="' + (mode === 'light' ? 'active' : '') + '">' + I('sun') + (en ? 'Light' : 'فاتح') + '</button>' +
+            '<button type="button" data-mode="dark" class="' + (mode === 'dark' ? 'active' : '') + '">' + I('moon') + (en ? 'Dark' : 'داكن') + '</button>' +
           '</div>' +
           '<div class="theme-list">' + themesHtml + '</div>' +
-          '<div class="muted" style="font-size:11.5px;margin-top:8px">الوضع (فاتح/داكن) والثيم يُحفظان محلياً في المتصفح على هذا الجهاز.</div>' +
+          '<div class="muted" style="font-size:11.5px;margin-top:8px">' + (en ? 'Mode and theme preferences are stored in this browser.' : 'يُحفظ الوضع والثيم محلياً في هذا المتصفح.') + '</div>' +
         '</div>' +
 
         '<form class="card" id="acc-login-form">' +
-          '<h3 class="card-h">' + I('user') + 'اسم الدخول</h3>' +
-          '<p class="muted" style="font-size:12px;margin-top:0">تدخل باسم الدخول الخاص بك أو كود الموظف. الاسم الحالي: <b class="num">' + esc(st.user.loginAlias) + '</b></p>' +
-          '<div class="field"><label>اسم الدخول الجديد</label><input id="new-login" placeholder="مثال: ahmed.mahmoud" required></div>' +
-          '<div class="field"><label>كلمة المرور الحالية</label><input type="password" id="login-cur-pwd" required></div>' +
-          '<button type="submit" class="btn primary block">حفظ</button>' +
+          '<h3 class="card-h">' + I('user') + (en ? 'Demo Login Alias' : 'اسم الدخول التجريبي') + '</h3>' +
+          '<p class="muted" style="font-size:12px;margin-top:0">' + (en ? 'Current alias: ' : 'الاسم الحالي: ') + '<b class="num">' + esc(st.user.loginAlias) + '</b></p>' +
+          '<div class="field"><label>' + (en ? 'New alias' : 'اسم الدخول الجديد') + '</label><input id="new-login" placeholder="' + (en ? 'e.g. ahmed.mahmoud' : 'مثال: ahmed.mahmoud') + '" required></div>' +
+          '<div class="field"><label>' + (en ? 'Current password' : 'كلمة المرور الحالية') + '</label><input type="password" id="login-cur-pwd" required></div>' +
+          '<button type="submit" class="btn primary block">' + (en ? 'Save' : 'حفظ') + '</button>' +
         '</form>' +
 
         '<form class="card" id="acc-pin-form">' +
-          '<h3 class="card-h">' + I('lock') + 'الرقم السري لاسترجاع كلمة المرور</h3>' +
-          '<p class="muted" style="font-size:12px;margin-top:0">لو نسيت كلمة المرور، تقدر تغيّرها بنفسك باستخدام الرقم السري المكون من 4 أرقام.</p>' +
-          (!st.user.recoveryPin ? '<div class="warn-txt" style="margin-bottom:8px;color:var(--danger);font-size:12px;font-weight:700">لسه ما عملتش رقم سري — من غيره ما تقدرش تغيّر كلمة المرور بنفسك.</div>' : '<div style="margin-bottom:8px;color:var(--success);font-size:12px;font-weight:700">✓ تم تفعيل الرقم السري للاسترجاع</div>') +
-          '<div class="field"><label>الرقم السري (4 أرقام)</label><input id="pin-new" maxlength="4" pattern="\\d{4}" placeholder="1234" required></div>' +
-          '<div class="field"><label>تأكيد الرقم السري</label><input id="pin-conf" maxlength="4" pattern="\\d{4}" placeholder="1234" required></div>' +
-          '<div class="field"><label>كلمة المرور الحالية</label><input type="password" id="pin-pwd" required></div>' +
-          '<button type="submit" class="btn primary block">حفظ</button>' +
+          '<h3 class="card-h">' + I('lock') + (en ? 'Password Recovery PIN (Demo)' : 'رقم استعادة كلمة المرور (تجريبي)') + '</h3>' +
+          '<p class="muted" style="font-size:12px;margin-top:0">' + (en ? 'Use a four-digit PIN to reset the demo password.' : 'استخدم رقماً من 4 أرقام لاستعادة كلمة المرور التجريبية.') + '</p>' +
+          (!st.user.recoveryPin ? '<div class="warn-txt" style="margin-bottom:8px;color:var(--danger);font-size:12px;font-weight:700">' + (en ? 'No recovery PIN is set.' : 'لم يتم إعداد رقم استعادة بعد.') + '</div>' : '<div style="margin-bottom:8px;color:var(--success);font-size:12px;font-weight:700">✓ ' + (en ? 'Recovery PIN enabled' : 'تم تفعيل رقم الاستعادة') + '</div>') +
+          '<div class="field"><label>' + (en ? 'Four-digit PIN' : 'الرقم السري (4 أرقام)') + '</label><input id="pin-new" maxlength="4" pattern="\\d{4}" placeholder="1234" required></div>' +
+          '<div class="field"><label>' + (en ? 'Confirm PIN' : 'تأكيد الرقم السري') + '</label><input id="pin-conf" maxlength="4" pattern="\\d{4}" placeholder="1234" required></div>' +
+          '<div class="field"><label>' + (en ? 'Current password' : 'كلمة المرور الحالية') + '</label><input type="password" id="pin-pwd" required></div>' +
+          '<button type="submit" class="btn primary block">' + (en ? 'Save' : 'حفظ') + '</button>' +
         '</form>' +
 
         '<div class="card" style="grid-column:1 / -1">' +
-          '<div class="row between" style="margin-bottom:10px"><h3 class="card-h" style="margin:0">' + I('pen') + 'توقيعي</h3><small class="muted num">' + esc(window.ABC_STORE.formatNow()) + '</small></div>' +
+          '<div class="row between" style="margin-bottom:10px"><h3 class="card-h" style="margin:0">' + I('pen') + (en ? 'My Signature' : 'توقيعي') + '</h3><small class="muted num">' + esc(window.ABC_STORE.formatNow()) + '</small></div>' +
           '<div class="sig-list">' + sigsHtml + '</div>' +
           '<label class="row" style="font-size:13px;font-weight:600;margin-bottom:12px;cursor:pointer">' +
-            '<input type="checkbox" id="sig-print-chk" ' + (st.user.printSignature ? 'checked' : '') + '> طباعة توقيعي على الأوراق (نسخ الطلبات والملف الورقي)' +
+            '<input type="checkbox" id="sig-print-chk" ' + (st.user.printSignature ? 'checked' : '') + '> ' + (en ? 'Print my signature on requests' : 'طباعة توقيعي على الطلبات') +
           '</label>' +
-          '<div class="muted" style="font-size:12px;margin-bottom:6px">ارسم توقيعاً جديداً:</div>' +
+          '<div class="muted" style="font-size:12px;margin-bottom:6px">' + (en ? 'Draw a new signature:' : 'ارسم توقيعاً جديداً:') + '</div>' +
           '<canvas id="sig-canvas" class="sig-canvas"></canvas>' +
           '<div class="row" style="margin-top:8px">' +
-            '<button type="button" class="btn primary sm" id="sig-save">حفظ التوقيع الجديد</button>' +
-            '<button type="button" class="btn sm" id="sig-clear">مسح اللوحة</button>' +
+            '<button type="button" class="btn primary sm" id="sig-save">' + (en ? 'Save Signature' : 'حفظ التوقيع الجديد') + '</button>' +
+            '<button type="button" class="btn sm" id="sig-clear">' + (en ? 'Clear' : 'مسح اللوحة') + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -420,13 +424,13 @@ window.ABC_PAGES = (function () {
       var cur = document.getElementById('pwd-cur').value;
       var nw = document.getElementById('pwd-new').value;
       var cf = document.getElementById('pwd-conf').value;
-      if (cur !== st.user.password && cur !== 'abc123') { app.toast('كلمة المرور الحالية غير صحيحة', 'err'); return; }
-      if (nw.length < 4) { app.toast('كلمة المرور الجديدة قصيرة جداً', 'err'); return; }
-      if (nw !== cf) { app.toast('تأكيد كلمة المرور غير مطابق', 'err'); return; }
+      if (cur !== st.user.password && cur !== 'abc123') { app.toast(en ? 'Current password is incorrect.' : 'كلمة المرور الحالية غير صحيحة', 'err'); return; }
+      if (nw.length < 4) { app.toast(en ? 'New password is too short.' : 'كلمة المرور الجديدة قصيرة جداً', 'err'); return; }
+      if (nw !== cf) { app.toast(en ? 'Password confirmation does not match.' : 'تأكيد كلمة المرور غير مطابق', 'err'); return; }
       st.user.password = nw;
       window.ABC_STORE.save();
       e.target.reset();
-      app.toast('تم تحديث كلمة المرور بنجاح', 'ok');
+      app.toast(en ? 'Demo password updated.' : 'تم تحديث كلمة المرور بنجاح', 'ok');
     });
 
     // Login alias
@@ -434,11 +438,11 @@ window.ABC_PAGES = (function () {
       e.preventDefault();
       var alias = document.getElementById('new-login').value.trim();
       var pwd = document.getElementById('login-cur-pwd').value;
-      if (pwd !== st.user.password && pwd !== 'abc123') { app.toast('كلمة المرور الحالية غير صحيحة', 'err'); return; }
+      if (pwd !== st.user.password && pwd !== 'abc123') { app.toast(en ? 'Current password is incorrect.' : 'كلمة المرور الحالية غير صحيحة', 'err'); return; }
       if (!alias) return;
       st.user.loginAlias = alias;
       window.ABC_STORE.save();
-      app.toast('تم حفظ اسم الدخول: ' + alias, 'ok');
+      app.toast((en ? 'Login alias saved: ' : 'تم حفظ اسم الدخول: ') + alias, 'ok');
       renderAccount(el, app);
     });
 
@@ -448,12 +452,12 @@ window.ABC_PAGES = (function () {
       var p1 = document.getElementById('pin-new').value.trim();
       var p2 = document.getElementById('pin-conf').value.trim();
       var pwd = document.getElementById('pin-pwd').value;
-      if (!/^\d{4}$/.test(p1)) { app.toast('يجب أن يكون الرقم السري 4 أرقام', 'err'); return; }
-      if (p1 !== p2) { app.toast('تأكيد الرقم السري غير مطابق', 'err'); return; }
-      if (pwd !== st.user.password && pwd !== 'abc123') { app.toast('كلمة المرور الحالية غير صحيحة', 'err'); return; }
+      if (!/^\d{4}$/.test(p1)) { app.toast(en ? 'PIN must contain four digits.' : 'يجب أن يكون الرقم السري 4 أرقام', 'err'); return; }
+      if (p1 !== p2) { app.toast(en ? 'PIN confirmation does not match.' : 'تأكيد الرقم السري غير مطابق', 'err'); return; }
+      if (pwd !== st.user.password && pwd !== 'abc123') { app.toast(en ? 'Current password is incorrect.' : 'كلمة المرور الحالية غير صحيحة', 'err'); return; }
       st.user.recoveryPin = p1;
       window.ABC_STORE.save();
-      app.toast('تم حفظ الرقم السري لاسترجاع كلمة المرور', 'ok');
+      app.toast(en ? 'Recovery PIN saved.' : 'تم حفظ الرقم السري لاسترجاع كلمة المرور', 'ok');
       renderAccount(el, app);
     });
 
@@ -527,12 +531,12 @@ window.ABC_PAGES = (function () {
       ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, canvas.width, canvas.height); hasInk = false;
     });
     document.getElementById('sig-save').addEventListener('click', function () {
-      if (!hasInk) { app.toast('ارسم توقيعك على اللوحة أولاً', 'err'); return; }
+      if (!hasInk) { app.toast(en ? 'Draw your signature first.' : 'ارسم توقيعك على اللوحة أولاً', 'err'); return; }
       var id = 'sig-' + Date.now();
       st.signatures.push({ id: id, dataUrl: canvas.toDataURL('image/png'), label: 'توقيع مخصص' });
       st.activeSignatureId = id;
       window.ABC_STORE.save();
-      app.toast('تم حفظ التوقيع الجديد', 'ok');
+      app.toast(en ? 'Signature saved.' : 'تم حفظ التوقيع الجديد', 'ok');
       renderAccount(el, app);
     });
   }
