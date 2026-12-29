@@ -1,92 +1,72 @@
-# ABC Company Portal — IIS Deployment Guide (Windows Server / MCSA Project)
+# ABC Company Website — IIS Lab Deployment
 
-A complete, self-contained, **100% offline-ready** internal web portal branded for **ABC Company**, ready to extract and host on **Microsoft IIS (Windows Server 2016 / 2019 / 2022)**.
+This repository contains a static HTML, CSS, and vanilla JavaScript website for an internal IIS lab. It has no application server, database, required external service dependency, Active Directory integration, or secure authentication. Browser state and demo submissions are stored in `localStorage` on the current device only.
 
-## Demo Login Credentials
-- **Employee Code / Username:** `1042` (or `ahmed.m`)
-- **Password:** `abc123`
-- **Customize Data:** Edit [`js/data.js`](js/data.js) to change the employee profile, requests, notifications, and branch directory.
+The demo sign-in is `1042` (or `ahmed.m`) / `abc123`. It is not a security boundary and must not be used to protect real company data.
 
-## What's Inside
-```
-abc-company-portal-iis/
-├── index.html             # Main SPA shell (RTL Arabic / LTR English)
-├── web.config             # IIS configuration (MIME types, default doc, security headers, caching)
-├── manifest.webmanifest   # Web app manifest
-├── favicon.svg            # ABC Company icon
-├── assets/
-│   ├── abc-logo.jpg       # ABC Company full logo (Login page)
-│   ├── abc-mark.svg       # ABC Company circular monogram (Sidebar / Boot)
-│   └── brand-logo.svg     # ABC Company print header logo
-├── css/
-│   ├── themes.css         # 8 themes (ABC Navy Light/Dark, Citron, Matcha, Cream Teal, Azure, Slate Night, NeoFlow)
-│   └── app.css            # Responsive desktop & mobile styles + print layout
-├── js/
-│   ├── data.js            # All demo data (customize here)
-│   ├── icons.js           # Inline SVG icon library
-│   ├── theme.js           # Light/Dark & theme persistence
-│   ├── store.js           # LocalStorage state manager
-│   ├── pages.js           # Login, My Requests, Request Detail, Account, Notifications, Branches, Overview, CS, HR
-│   └── app.js             # Shell, multi-tab bar, sidebar, hash router, modals, popovers
-└── README-IIS.md          # This deployment guide
+## Package contents
+
+The deployable ZIP mirrors the repository layout:
+
+```text
+index.html
+web.config
+manifest.webmanifest
+assets/
+css/
+js/
 ```
 
----
+Keep the directory structure intact when copying the site. `index.html` references local files under `assets/`, `css/`, and `js/`.
 
-## Step-by-Step IIS Setup (English)
+## IIS setup
 
-1. **Install IIS Role (PowerShell as Administrator):**
+1. Install IIS if it is not already present:
+
    ```powershell
    Install-WindowsFeature -Name Web-Server -IncludeManagementTools
    ```
 
-2. **Copy & Extract Files:**
-   Extract `abc-company-portal-iis.zip` to:
-   ```
+2. Extract `abc-company-portal-iis.zip` to:
+
+   ```text
    C:\inetpub\wwwroot\abc-portal
    ```
-   Confirm `index.html` and `web.config` are directly inside `C:\inetpub\wwwroot\abc-portal`.
 
-3. **Grant Read Permissions to IIS:**
+   Confirm that `index.html` and `web.config` are directly inside this directory, with `assets`, `css`, and `js` beside them.
+
+3. Grant the IIS read/execute access needed for static files:
+
    ```powershell
    icacls "C:\inetpub\wwwroot\abc-portal" /grant "IIS_IUSRS:(OI)(CI)RX" /T
    ```
 
-4. **Create the Website in IIS Manager (`inetmgr`):**
-   - Right-click **Sites** → **Add Website…**
-   - **Site name:** `ABCPortal`
-   - **Physical path:** `C:\inetpub\wwwroot\abc-portal`
-   - **Binding:**
-     - Option A (Host header with DNS): Type `http`, IP `All Unassigned`, Port `80`, Host name `portal.abc-company.local`
-     - Option B (Dedicated port for quick lab test): Type `http`, Port `8080`, Host name empty
-   - Click **Application Pools** → double-click `ABCPortal` → set **.NET CLR version** to **No Managed Code**.
+4. In IIS Manager, add a website named `ABCPortal` with physical path `C:\inetpub\wwwroot\abc-portal`. Use an application pool set to **No Managed Code**.
 
-5. **Add DNS Record (for MCSA Domain Controller):**
-   On your DNS Server (Active Directory), create an **A Record**:
-   - Name: `portal`
-   - Domain: `abc-company.local`
-   - IP Address: Your IIS Server's static IP
+5. For the lab binding, use HTTP on port 80 with host name `portal.abc.local`. The corresponding internal DNS A record should resolve `portal.abc.local` to the authorized IIS host address (`192.168.1.4` in the described lab). Do not change DNS without approval.
 
-6. **Allow HTTP Through Windows Firewall:**
+6. If approved for the lab, allow inbound HTTP:
+
    ```powershell
    New-NetFirewallRule -DisplayName "ABC Portal HTTP 80" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow
    ```
 
-7. **Open in Browser:**
-   Visit `http://portal.abc-company.local` (or `http://<Server-IP>:8080`).
+7. Open `http://portal.abc.local`.
 
-> **Note:** No IIS URL Rewrite module is required because the portal uses hash routing (`#/requests`, `#/branches`, `#/account`, etc.).
+## Configuration and security notes
 
----
+- `web.config` sets `index.html` as the default document, disables directory browsing, configures static MIME types and compression, and retains basic response headers.
+- Hash-based navigation does not require IIS URL Rewrite.
+- This package does **not** configure HTTPS, a certificate, Windows Authentication, Active Directory, or server-side access control. HTTP is for a controlled lab only; do not claim the demo login protects the site.
+- The site has no server-side persistence. `localStorage` data is specific to one browser profile and is not shared with other employees.
+- Do not place real credentials, customer details, employee records, or operational announcements in the demo.
+- WEBSERVER.ABC.LOCAL is also described as a Domain Controller. Hosting a website on a Domain Controller increases risk; keep the site internal and use only least-privilege IIS access. Prefer a separate web server for any production use.
+- HTTPS requires an approved certificate and IIS HTTPS binding configured by the administrator. This document does not assert that HTTPS is configured.
 
-## خطوات الرفع على خادم IIS (بالعربية)
+## Updating and packaging
 
-1. ثبّت دور خادم الويب **IIS** على Windows Server من `Server Manager` أو بأمر PowerShell أعلاه.
-2. فك ضغط ملف `abc-company-portal-iis.zip` داخل المسار:
-   `C:\inetpub\wwwroot\abc-portal`
-3. افتح **IIS Manager** (`inetmgr`) ← كليك يمين على **Sites** ← **Add Website**.
-4. اكتب اسم الموقع `ABCPortal`، واختر المسار الفعلي `C:\inetpub\wwwroot\abc-portal`.
-5. اضبط الـ **Binding** على بورت `80` (مع اسم نطاق مثل `portal.abc-company.local` مضاف في الـ **DNS**)، أو استخدم بورت `8080` للتجربة المباشرة.
-6. من **Application Pools** ← اختر `ABCPortal` ← غيّر `.NET CLR version` إلى **No Managed Code**.
-7. تأكد من إعطاء صلاحية القراءة لمستخدم `IIS_IUSRS` وفتح البورت في جدار الحماية (Firewall).
-8. افتح المتصفح على الرابط وسجّل الدخول بكود `1042` وكلمة المرور `abc123`.
+Edit the files in `assets/`, `css/`, and `js/`, then rebuild the ZIP from the site root so it retains the paths expected by `index.html`:
+
+```powershell
+Compress-Archive -Path index.html,web.config,manifest.webmanifest,assets,css,js -DestinationPath abc-company-portal-iis.zip -Force
+```
